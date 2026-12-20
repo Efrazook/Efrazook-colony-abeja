@@ -1463,24 +1463,42 @@ function drawBrood(c, now) {
 let TNOW = 0;
 // ----- skins animadas (hojas de 6x6: quieta, caminar, volar, trabajar, atacar, morir) -----
 const SPR = {};
-for (const n of ['avispon', 'cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera', 'soldado', 'reina']) {
-  const im = new Image(); SPR[n] = {im, ok: false}; im.onload = () => { SPR[n].ok = true; SPR[n].f = im.naturalWidth / 6; }; im.src = `img/sprites/${n}.webp`;
+const SPR_LIST = {abeja: ['avispon', 'cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera', 'soldado', 'reina'],
+  hormiga: ['atacante', 'rival', 'cuidadora', 'constructora', 'recolectora', 'exploradora', 'soldado', 'reina'],
+  termita: ['atacante', 'rival', 'cuidadora', 'constructora', 'recolectora', 'guerrera', 'soldado', 'reina', 'rey']};
+// las hojas se cargan solo cuando se juega ese imperio
+function loadSprites(e) {
+  for (const n of SPR_LIST[e]) {
+    const k = e === 'abeja' ? n : `${e}/${n}`;
+    if (SPR[k]) continue;
+    const im = new Image(); SPR[k] = {im, ok: false}; im.onload = () => { SPR[k].ok = true; SPR[k].f = im.naturalWidth / 6; }; im.src = `img/sprites/${k}.webp`;
+  }
 }
+loadSprites('abeja');
 const ROW = {quieta: 0, caminar: 1, volar: 2, trabajar: 3, atacar: 4, morir: 5};
 const ROW_FPS = [5, 10, 16, 7, 10, 6];
 function drawSprite(name, x, y, ang, row, size, seed = 0, frame = null) {
   const sp = SPR[name]; if (!sp || !sp.ok) return false;
   const fr = frame != null ? frame : Math.floor(TNOW * ROW_FPS[row] + seed * 1.7) % 6;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2 + (row === 3 ? Math.PI : 0));
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2 + (row === 3 && !name.includes('/') && name !== 'avispon' ? Math.PI : 0));
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(size * 0.06, size * 0.08, size * 0.2, size * 0.3, 0, 0, 7); ctx.fill();
   ctx.drawImage(sp.im, fr * sp.f, row * sp.f, sp.f, sp.f, -size / 2, -size / 2, size, size);
   ctx.restore(); return true;
 }
+const SKIN_ROLES = ['cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera', 'soldado'];
 function beeSkin(b) {
   if (b.caste === 'soldado' || b.spec === 'soldado') return 'soldado';
   if (b.caste !== 'obrera') return null;
   const r = b.role || roleOf(b);
-  return r === 'excavadora' ? 'constructora' : SPR[r] ? r : b.spec && SPR[b.spec] ? b.spec : 'cuidadora';
+  return r === 'excavadora' ? 'constructora' : SKIN_ROLES.includes(r) ? r : b.spec && SKIN_ROLES.includes(b.spec) ? b.spec : 'cuidadora';
+}
+// nombre de la hoja según el imperio (algunas castas comparten hoja)
+function skinKey(skin) {
+  const e = S && S.level ? S.level.e : 'abeja';
+  if (e === 'abeja') return skin;
+  if (e === 'hormiga' && skin === 'guerrera') skin = 'soldado';
+  if (e === 'termita' && skin === 'exploradora') skin = 'recolectora';
+  return `${e}/${skin}`;
 }
 function beeRowIn(b) {
   if (beeMoving(b)) return ROW.caminar;
@@ -1531,8 +1549,12 @@ function beeWing(bx, by, a, len, wid, alpha, veins) {
 }
 // Abeja vista desde arriba, mirando hacia +x. flying: alas en movimiento y patas recogidas.
 function drawBee(x, y, ang, kind, flying, carry, scale = 1, seed = 0, moving = false, skin = null, row = 0) {
-  if (S && S.level && S.level.e !== 'abeja') return drawBug(x, y, ang, kind, carry, scale * 1.05, seed, moving || flying, skin);
-  if (skin && drawSprite(skin, x, y, ang, row, (skin === 'reina' ? 40 : skin === 'soldado' ? 38 : 34) * scale, seed)) return;
+  const bug = S && S.level && S.level.e !== 'abeja';
+  if (skin) {
+    const sz = bug ? (skin === 'reina' ? (S.level.e === 'termita' ? 52 : 44) : skin === 'soldado' ? 42 : skin === 'guerrera' ? 38 : 34) : (skin === 'reina' ? 40 : skin === 'soldado' ? 38 : 34);
+    if (drawSprite(skinKey(skin), x, y, ang, row, sz * scale, seed)) return;
+  }
+  if (bug) return drawBug(x, y, ang, kind, carry, scale * 1.05, seed, moving || flying, skin);
   if (!BEE_DIM[kind]) kind = 'obrera';
   const d = BEE_DIM[kind], p = BEE_PAL[kind], g = beeGrads(kind);
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(scale, scale);
@@ -1668,9 +1690,12 @@ function queenHit(p) {
 }
 function drawHornet(h) {
   if (S.level && S.level.e !== 'abeja') {
-    const src = `img/enemigos/${ENEMY_INFO.avispero.img}.webp`;
-    ctx.save(); if (h.state === 'muerto') ctx.globalAlpha = Math.max(0, 1 - h.t * 1.6);
-    drawToken(src, h.x, h.y, 30, h.state === 'pelea' ? '#ff5a3a' : '#c8324a'); ctx.restore();
+    const e = S.level.e, row = h.state === 'muerto' ? ROW.morir : h.state === 'pelea' ? ROW.atacar : ROW.caminar;
+    const fr = h.state === 'muerto' ? Math.min(5, Math.floor((h.deadT = (h.deadT || 0) + 1) / 8)) : null;
+    if (!drawSprite(`${e}/atacante`, h.x, h.y, h.state === 'huye' ? -0.3 : Math.PI, row, e === 'termita' ? 110 : 84, 3, fr)) {
+      ctx.save(); if (h.state === 'muerto') ctx.globalAlpha = Math.max(0, 1 - h.t * 1.6);
+      drawToken(`img/enemigos/${ENEMY_INFO.avispero.img}.webp`, h.x, h.y, 30, h.state === 'pelea' ? '#ff5a3a' : '#c8324a'); ctx.restore();
+    }
     if (h.state === 'pelea' || h.state === 'llega') { ctx.fillStyle = '#0008'; ctx.fillRect(h.x - 24, h.y - 44, 48, 6); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(h.x - 24, h.y - 44, 48 * clamp(h.hp / h.maxHp, 0, 1), 6); }
     return;
   }
@@ -2325,6 +2350,11 @@ function drawEnemy(e, now) {
     ctx.restore();
     if (e.dead) { ctx.font = 'bold 30px serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff5a4a'; ctx.fillText('✖', e.x, e.y + 10); }
     else {
+      const ng = Math.min(6, Math.ceil(e.def / 5)), sk = `${S.level.e}/${e.t === 'rival' ? 'rival' : 'atacante'}`;
+      if (e.t === 'rival' || S.level.e === 'hormiga') for (let i = 0; i < ng; i++) {
+        const a = now * (e.fight ? 1.6 : 0.6) + i * 6.283 / ng + e.seed, rr = r + 14 + Math.sin(now * 3 + i) * 3;
+        drawSprite(sk, e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr * 0.75, a + Math.PI / 2, e.fight ? ROW.atacar : ROW.caminar, e.t === 'rival' ? 30 : 36, i);
+      }
       const bw = 64, by = e.y - r - 18;
       ctx.fillStyle = '#000a'; ctx.fillRect(e.x - bw / 2 - 2, by - 2, bw + 4, 14);
       ctx.fillStyle = '#5aa8ff'; ctx.fillRect(e.x - bw / 2, by, bw * e.def / e.maxDef, 4);
@@ -2437,7 +2467,7 @@ function openMenu() {
 }
 function prepareLevel(id) {
   const L = LEVELS.find(l => l.id === id && !l.soon) || LEVELS[0];
-  S = newState(); S.level = L; applySpecies(L.e);
+  S = newState(); S.level = L; applySpecies(L.e); loadSprites(L.e);
   S.day = L.startDay || 0; S.season = seasonOf(S.day); S.nextHornet = S.day + CFG.firstHornetDay * (S.day ? 0.6 : 1); S.nextFact = S.day + 2;
   Object.assign(S.res, L.res || {});
   buildGrid(); setupStart();
