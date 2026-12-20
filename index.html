@@ -105,6 +105,15 @@
   .bcard:active{transform:translateY(2px)}
   .bcard .ci{font-size:28px}.bcard .cn{font-size:12px;font-weight:900}.bcard .cc{font-size:11px;color:var(--suave);margin-top:2px}
   .bcard.locked{filter:grayscale(1) brightness(.6)}
+  .art{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#3b2616}
+  .bcard{padding:4px 4px 6px;position:relative}
+  .bcard .art{margin-bottom:4px;border:1px solid #00000060}
+  .bcard .ci.mini{position:absolute;top:2px;left:4px;font-size:16px;filter:drop-shadow(0 1px 2px #000)}
+  .bcard .lk{position:absolute;top:28%;left:0;right:0;font-size:30px}
+  #prodCard{height:auto;min-height:96px;padding:4px;gap:2px}
+  #prodCard .art{width:84px;border-radius:9px}
+  .slot.full{overflow:hidden;padding:0}
+  .slot .art{width:100%;height:100%;aspect-ratio:auto;border-radius:8px;object-position:50% 25%}
   #cardInfo{font-size:12.5px;line-height:1.4;color:#ffe9b8;margin-top:10px;min-height:34px;background:#00000030;border-radius:10px;padding:7px 10px}
   /* colonia y misiones */
   .role{display:grid;grid-template-columns:24px minmax(0,1fr) 34px;align-items:center;font-size:13px;gap:4px;margin:4px 0}
@@ -261,12 +270,12 @@ const DEV = {
 };
 // cartas de cría: el jugador decide qué abeja sale de cada huevo (la dieta decide la casta)
 const CARDS = {
-  cuidadora:   {i: '🍼', n: 'Cuidadora',   cost: {polen: 2},           d: 'Alimenta larvas (4 cada una) y limpia celdas. Sin ellas la cría muere de hambre.'},
-  constructora:{i: '🧱', n: 'Constructora', cost: {miel: 3},            d: 'Excava la madera marcada (60% de ellas) y las demás fabrican cera comiendo miel.'},
-  recolectora: {i: '🌼', n: 'Recolectora', cost: {miel: 2},            d: 'Sale al prado por néctar y polen. Vive menos: el vuelo gasta sus alas.'},
-  exploradora: {i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Busca flores nuevas en el prado y las enseña con la danza del meneo.'},
-  guerrera:    {i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 2.'},
-  soldado:     {i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 4). No recolecta.', lock: 'soldado'},
+  cuidadora:   {art: 1, i: '🍼', n: 'Cuidadora',   cost: {polen: 2},           d: 'Alimenta larvas (4 cada una) y limpia celdas. Sin ellas la cría muere de hambre.'},
+  constructora:{art: 1, i: '🧱', n: 'Constructora', cost: {miel: 3},            d: 'Excava la madera marcada (60% de ellas) y las demás fabrican cera comiendo miel.'},
+  recolectora: {art: 1, i: '🌼', n: 'Recolectora', cost: {miel: 2},            d: 'Sale al prado por néctar y polen. Vive menos: el vuelo gasta sus alas.'},
+  exploradora: {art: 1, i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Busca flores nuevas en el prado y las enseña con la danza del meneo.'},
+  guerrera:    {art: 1, i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 2.'},
+  soldado:     {art: 1, i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 4). No recolecta.', lock: 'soldado'},
 };
 const CELL_CASTE = {cria: 'obrera', zangano: 'zangano', real: 'reina', soldado: 'soldado'};
 
@@ -2021,28 +2030,30 @@ function renderProd() {
   const pc = $('prodCard');
   if (q.length) {
     const C = CARDS[q[0]];
-    pc.className = ''; pc.innerHTML = `<div class="ci">${C.i}</div>${C.n}`;
+    if (pc.dataset.id !== q[0]) { pc.dataset.id = q[0]; pc.className = ''; pc.innerHTML = `${C.art ? cardArt(q[0]) : `<div class="ci">${C.i}</div>`}${C.n}`; }
     const cost = C.cost;
     $('prodTxt').innerHTML = Object.entries(cost).map(([k, v]) => `${(S.prodPaid[k] || 0).toFixed(1)}/${v} ${k === 'miel' ? '🍯' : '🌼'}`).join(' · ')
       + (S.ready.length >= 2 ? '<br>⏸ Esperando que la reina ponga' : S.prodStall ? `<br><span style="color:#ff9a8a">Falta ${S.prodStall}</span>` : '');
-  } else { pc.className = 'empty'; pc.innerHTML = 'Elige una carta abajo'; $('prodTxt').textContent = ''; }
+  } else { pc.dataset.id = ''; pc.className = 'empty'; pc.innerHTML = 'Elige una carta abajo'; $('prodTxt').textContent = ''; }
   $('prodBar').style.width = prodFrac() * 100 + '%';
   let h = '';
   for (let i = 1; i <= 8; i++) {
     if (i >= S.slots) h += '<div class="slot lock">🔒</div>';
-    else if (q[i]) h += `<div class="slot full" data-i="${i}">${CARDS[q[i]].i}</div>`;
+    else if (q[i]) h += `<div class="slot full" data-i="${i}">${CARDS[q[i]].art ? cardArt(q[i]) : CARDS[q[i]].i}</div>`;
     else h += '<div class="slot"></div>';
   }
-  $('queue').innerHTML = h;
+  if ($('queue').dataset.h !== h) { $('queue').dataset.h = h; $('queue').innerHTML = h; }
   $('queue').querySelectorAll('.slot.full').forEach(el => el.onclick = () => unqueue(+el.dataset.i));
   pc.onclick = () => q.length && unqueue(0);
   const freeCells = S.cells.filter(c => c.built && c.type === 'cria' && !c.brood && !c.dirty).length;
   $('readyRow').innerHTML = `🥚 Listas para poner: <b style="color:var(--texto)">${S.ready.length}</b> · celdas de cría libres: <b style="color:${freeCells ? 'var(--texto)' : '#ff9a8a'}">${freeCells}</b>` + (freeCells ? '' : '<br><span style="color:#ff9a8a">Construye más 🥚 Cría (🔨 Construir)</span>');
 }
+// Ilustraciones de las cartas (img/cartas/*.webp). Si una imagen falta, se ve el emoji.
+const cardArt = id => `<img class="art" src="img/cartas/${id}.webp" alt="${CARDS[id].n}" onerror="this.outerHTML='<div class=&quot;ci&quot;>${CARDS[id].i}</div>'">`;
 function renderCards() {
   $('cards').innerHTML = Object.entries(CARDS).map(([id, C]) => {
     const locked = C.lock && !S.unlocked[C.lock];
-    return `<div class="bcard${locked ? ' locked' : ''}" data-id="${id}"><div class="ci">${locked ? '🔒' : C.i}</div><div class="cn">${C.n}</div><div class="cc">${costText(C.cost)}</div></div>`;
+    return `<div class="bcard${locked ? ' locked' : ''}" data-id="${id}">${C.art ? cardArt(id) + (locked ? '<div class="lk">🔒</div>' : '') : `<div class="ci">${locked ? '🔒' : C.i}</div>`}<div class="cn">${C.n}</div><div class="cc">${costText(C.cost)}</div></div>`;
   }).join('');
   $('cards').querySelectorAll('.bcard').forEach(el => el.onclick = () => {
     const C = CARDS[el.dataset.id];

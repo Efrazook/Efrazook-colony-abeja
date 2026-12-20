@@ -2,7 +2,7 @@
 
 Juego de colonia de abejas, hecho como un solo archivo HTML (sin librerías). Pensado para jugar en el móvil en vertical.
 
-**Juega aquí:** https://efrazook.github.io/colony-abeja/
+**Juega aquí:** https://efrazook.github.io/Efrazook-colony-abeja/
 
 ## Cómo subir una versión nueva
 
