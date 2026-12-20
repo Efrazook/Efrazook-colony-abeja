@@ -737,7 +737,7 @@ function emerge(c) {
   if (caste === 'obrera') { nb.spec = spec || 'cuidadora'; S.stats.born++; }
   if (S.stats.born === 1) toast(`🐝 ¡Nació tu primera ${CARDS[spec || 'cuidadora'].n.toLowerCase()}!`, 'good');
   if (caste === 'soldado') log('Nació una soldado. Irá directo a la entrada.', 'good');
-  else if (caste === 'obrera' && Math.random() < 0.35) log(`Nació una ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
+  else if (caste === 'obrera') log(`Nació una ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
   if (caste === 'zangano' && Math.random() < 0.3) log('Nació un zángano.', 'info');
 }
 
@@ -1841,8 +1841,9 @@ function cellInfo(c) {
     const can = neighbors(c).some(n => n.built);
     return can ? '<b>Espacio excavado</b><br>Se puede construir panal aquí.' : '<b>Espacio excavado</b><br>Construye pegado al panal para llegar aquí.';
   }
-  const names = {cria: '🥚 Celda de cría (obrera)', miel: '🍯 Celda de miel', polen: '🌼 Celda de polen', zangano: '♂️ Celda de zángano', real: '👑 Celda real', soldado: '⚔️ Celda de soldado'};
+  const names = {cria: '🥚 Celda de cría', miel: '🍯 Celda de miel', polen: '🌼 Celda de polen', zangano: '♂️ Celda de zángano', real: '👑 Celda real', soldado: '⚔️ Celda de soldado'};
   let s = `<b>${names[c.type] || 'Panal'}</b>`;
+  if (c.brood && c.brood.spec && CARDS[c.brood.spec]) s = `<b>${CARDS[c.brood.spec].i} Celda de cría: ${CARDS[c.brood.spec].n.toLowerCase()}</b>`;
   if (c.brood) {
     const br = c.brood, D = DEV[br.caste];
     const stage = br.age < D.huevo ? 'Huevo' : br.age < D.larva ? 'Larva' : 'Pupa (sellada)';
