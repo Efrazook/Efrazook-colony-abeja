@@ -241,6 +241,7 @@
 //  CONFIGURACIÓN (todo lo ajustable está aquí)
 // ======================================================================
 const CFG = {
+  cria: 3,                 // la cría crece 3 veces más rápido que el reloj (21 días de cría ≈ 7 días de juego)
   secPerDay: 6,            // segundos reales por día de juego a velocidad x1
   seasonDays: 20,          // días por estación
   hexR: 19,                // radio de la celda
@@ -584,14 +585,14 @@ function step(dt) {
   // --- alimentación de larvas ---
   let nurseSlots = C.cuidadora * CFG.larva.porNodriza + 1;
   for (const c of broodCells) {
-    const br = c.brood, D = DEV[br.caste];
+    const br = c.brood, D = DEV[br.caste], bdt = dt * CFG.cria;
     if (br.age >= D.huevo && br.age < D.larva) {
-      const pol = CFG.larva.polen * dt * (br.caste === 'soldado' ? 1.6 : 1);
-      const mie = CFG.larva.miel * dt * (br.caste === 'reina' ? 1.4 : 1);
+      const pol = CFG.larva.polen * bdt * (br.caste === 'soldado' ? 1.6 : 1);
+      const mie = CFG.larva.miel * bdt * (br.caste === 'reina' ? 1.4 : 1);
       if (nurseSlots >= 1 && R.polen >= pol && R.miel >= mie) {
-        nurseSlots--; R.polen -= pol; R.miel -= mie; br.hunger = Math.max(0, br.hunger - dt);
+        nurseSlots--; R.polen -= pol; R.miel -= mie; br.hunger = Math.max(0, br.hunger - bdt);
       } else {
-        br.hunger += dt;
+        br.hunger += bdt;
         if (br.hunger > CFG.larva.hambreMax) {
           c.brood = null; c.dirty = true; S.stats.larvaLost++;
           if (S.stats.larvaLost % 4 === 1) log('Una larva murió de hambre. Faltan ' + (nurseSlots < 1 ? 'cuidadoras' : 'polen o miel') + '.', 'bad');
@@ -599,7 +600,7 @@ function step(dt) {
         }
       }
     }
-    br.age += dt * S.tempMult;
+    br.age += bdt * S.tempMult;
     if (br.age >= D.total) emerge(c);
   }
 
@@ -1847,7 +1848,7 @@ function cellInfo(c) {
   if (c.brood) {
     const br = c.brood, D = DEV[br.caste];
     const stage = br.age < D.huevo ? 'Huevo' : br.age < D.larva ? 'Larva' : 'Pupa (sellada)';
-    s += `<br>${stage} de ${br.spec ? CARDS[br.spec].n.toLowerCase() : D.nombre}<br>Día ${br.age.toFixed(1)} de ${D.total}`;
+    s += `<br>${stage} de ${br.spec ? CARDS[br.spec].n.toLowerCase() : D.nombre}<br>Día ${br.age.toFixed(1)} de ${D.total}` + (S.speed > 0 ? ` · nace en ~${Math.max(1, Math.round((D.total - br.age) / CFG.cria / Math.max(0.25, S.tempMult) * CFG.secPerDay / S.speed))} s` : '');
     if (br.hunger > 0.3) s += `<br><span style="color:#ff9a8a">¡Tiene hambre! Faltan cuidadoras o polen.</span>`;
     if (S.tempMult < 0.95) s += `<br><span style="color:#8ac8ff">Crece lento por frío (${S.temp.toFixed(1)} °C)</span>`;
   } else if (c.dirty) s += '<br>Sucia: una cuidadora debe pulirla antes de que la reina ponga.';
