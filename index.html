@@ -97,6 +97,44 @@
   .map .ei{font-size:26px}.map small{display:block;font-size:11.5px;color:var(--suave)}.map .ls{margin-left:auto;color:#ffd23f;white-space:nowrap}.map .ls i{color:#ffffff30;font-style:normal}
   .emp .eimg{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #9a6a36}
   .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20}
+  /* ----- pantalla de inicio y selector de mapa ----- */
+  #intro{background:radial-gradient(ellipse at 50% 30%,#5a3a1e,#1a0e06 75%);flex-direction:column;justify-content:flex-start;overflow:auto}
+  #intro .scr{width:min(460px,100%);min-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
+  .stop{width:100%;display:flex;align-items:center;justify-content:space-between}
+  .logo{font-weight:900;font-size:26px;color:var(--miel2);text-shadow:0 3px 0 #5a3000;line-height:1}.logo small{display:block;font-size:11px;color:var(--suave);font-weight:600;text-shadow:none;margin-top:3px}
+  .tstar{background:#00000055;border:1px solid var(--borde);border-radius:20px;padding:5px 12px;font-weight:800;color:#ffd23f}
+  .showcase{width:100%;display:flex;align-items:center;gap:6px;margin-top:6px;touch-action:pan-y}
+  .arr{flex:0 0 38px;height:38px;border-radius:50%;border:2px solid #9a6a36;background:#1d1108d9;color:var(--miel2);font-size:24px;font-weight:900;cursor:pointer;line-height:1}
+  .ecard,.mcard{flex:1;position:relative;border-radius:20px;border:3px solid var(--miel);overflow:hidden;box-shadow:0 10px 30px #000a,0 0 0 4px #00000055;animation:pop .25s ease-out}
+  .ecard{background:linear-gradient(#7a5230,#2a1a0e);aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+  .ecard .ebg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.55) saturate(1.1)}
+  .ecard .eart{position:relative;width:72%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 14px #000c);margin-bottom:auto;margin-top:10%}
+  .ecard .eemo{position:relative;font-size:120px;margin:auto}
+  .ecard .etx{position:relative;width:100%;padding:12px 14px 14px;background:linear-gradient(transparent,#000c 40%);text-align:center;box-sizing:border-box}
+  .ecard .etx b{display:block;font-size:26px;font-weight:900;color:#fff4dc;text-shadow:0 2px 0 #000}.ecard .etx small{font-size:13px;color:#f0dcc0}
+  .edots{display:flex;gap:6px;justify-content:center}.edots i{width:8px;height:8px;border-radius:50%;background:#ffffff30}.edots i.on{background:var(--miel);width:20px;border-radius:5px}
+  .eprog{font-size:13px;color:var(--suave);text-align:center}.eprog b{color:var(--miel2)}
+  .gobtn{width:100%;max-width:340px;padding:16px;border-radius:18px;border:3px solid #ffe08a;background:linear-gradient(#ffd25a,#f2a516);color:#3a2000;font-weight:900;font-size:24px;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 0 #a06400,0 10px 24px #000a;font-family:inherit;margin-top:4px}
+  .gobtn:active{transform:translateY(3px);box-shadow:0 3px 0 #a06400}
+  .gobtn.play{background:linear-gradient(#ff6a5a,#d8382a);border-color:#ffb0a0;color:#fff;box-shadow:0 6px 0 #8a1a10,0 10px 24px #000a}
+  .gobtn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+  .hbtn{font-size:13px;padding:8px 14px}
+  .back{align-self:flex-start;border:none;border-radius:16px;background:#d8382a;color:#fff;font-weight:800;padding:7px 14px;cursor:pointer;font-family:inherit}
+  .mhead{text-align:center}.mhead small{display:block;color:var(--suave);font-size:12px;letter-spacing:1px;text-transform:uppercase}.mhead b{font-size:22px;font-weight:900;color:#fff4dc}
+  .mtabs{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding-bottom:2px}
+  .mtabs button{flex:0 0 auto;border:1px solid var(--borde);background:#00000045;color:var(--suave);border-radius:14px;padding:5px 10px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit}
+  .mtabs button.on{background:var(--miel);color:#3a2000;border-color:#ffe08a}.mtabs button.lk{opacity:.55}
+  .mcard{aspect-ratio:4/5;background-size:340% auto;background-color:#3a2a18}
+  .mcard .tint{position:absolute;inset:0}
+  .mcard .nest{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:28%;aspect-ratio:1;border-radius:50%;background:#2a1a0ecc;border:3px solid var(--miel);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 6px 16px #000a}
+  .mcard .foe{position:absolute;width:20%;aspect-ratio:1;border-radius:50%;border:3px solid #ff6a5a;background:#2a0e0acc center/cover;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 12px #000a;transform:translate(-50%,-50%)}
+  .mcard .foe.big{width:27%;border-color:#ffd23f}
+  .mcard .mt2{position:absolute;left:0;right:0;top:0;padding:12px;background:linear-gradient(#000c,transparent);text-align:center}
+  .mcard .mt2 b{display:block;font-size:22px;font-weight:900;color:#fff4dc;text-shadow:0 2px 0 #000}.mcard .mt2 small{color:#f0dcc0;font-size:12.5px}
+  .mcard .mst{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#000a;border-radius:16px;padding:3px 12px;color:#ffd23f;font-size:20px;letter-spacing:2px;white-space:nowrap}.mcard .mst i{color:#ffffff35;font-style:normal}
+  .mcard .lock{position:absolute;inset:0;background:#000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:54px;color:#fff;text-align:center}.mcard .lock small{font-size:14px;padding:0 20px;color:#f0dcc0}
+  .minfo{font-size:13px;color:#f0dcc0;text-align:center;line-height:1.45;max-width:360px}.minfo b{color:var(--miel2)}
+  #helpBox{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3}
   .modal .box{position:relative;width:min(640px,94vw);max-height:90dvh;overflow:auto;background:linear-gradient(#3b2616,#24160b);border:2px solid var(--miel);border-radius:18px;padding:20px 22px;box-shadow:0 20px 60px #000}
   .modal h1{margin:0 0 4px;color:var(--miel2);font-size:28px;text-shadow:0 3px 0 #7a4a00}
   .modal h2{margin:0 0 12px;font-size:15px;color:var(--suave);font-weight:400}
@@ -236,13 +274,36 @@
 </div></div>
 
 <div class="modal" id="intro">
-  <div class="box hex-bg">
-    <h1>🐝 Colony Abeja</h1>
-    <h2>Prototipo 0.9 · Elige tu imperio y conquista los 5 mundos</h2>
-    <div id="worlds"></div>
-    <div id="brief" style="display:none"></div>
-    <div style="text-align:center;margin-top:12px"><button class="btn alt" id="helpBtn">❓ ¿Cómo se juega?</button></div>
-    <div id="help" style="display:none">
+  <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
+  <div class="scr" id="homeScr">
+    <div class="stop"><div class="logo">Colony Abeja<small>Prototipo 0.9</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="showcase">
+      <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
+      <div class="ecard" id="ecard"></div>
+      <button class="arr" id="enext" aria-label="Imperio siguiente">›</button>
+    </div>
+    <div class="edots" id="edots"></div>
+    <div class="eprog" id="eprog"></div>
+    <button class="gobtn" id="goBtn">COMENZAR</button>
+    <button class="btn alt hbtn" id="helpBtn">❓ ¿Cómo se juega?</button>
+  </div>
+  <div class="scr" id="mapScr" style="display:none">
+    <button class="back" id="mapBack">← Imperios</button>
+    <div class="mhead" id="mhead"></div>
+    <div class="mtabs" id="mtabs"></div>
+    <div class="showcase">
+      <button class="arr" id="mprev" aria-label="Mapa anterior">‹</button>
+      <div class="mcard" id="mcard"></div>
+      <button class="arr" id="mnext" aria-label="Mapa siguiente">›</button>
+    </div>
+    <div class="edots" id="mdots"></div>
+    <div class="minfo" id="minfo"></div>
+    <button class="gobtn play" id="playBtn">¡Jugar!</button>
+  </div>
+  <div class="box hex-bg" id="helpBox" style="display:none">
+    <button class="x" id="helpClose">✕</button>
+    <h2 class="mt">❓ ¿Cómo se juega?</h2>
+    <div id="help">
     <ul>
       <li><b>🎯 Objetivo</b>: en cada nivel hay colmenas enemigas escondidas en el mapa. Destrúyelas todas para ganar. Cuanto más rápido, más estrellas.</li>
       <li><b>🔨 Construir</b>: ⛏️ marca la madera y tus abejas la mastican y sacan las astillas por la entrada. A veces encuentran tesoros ✦. Construye panal en lo excavado. Cada celda cuesta <b>cera</b>.</li>
@@ -2691,44 +2752,67 @@ function winLevel() {
   if (!next) $('winText').innerHTML += `<p><b>¡Completaste los 5 mundos con las ${EMPIRES.find(x => x.id === L.e).n.toLowerCase()}! 👑</b></p>`;
   $('win').style.display = 'flex';
 }
-let menuOpenW = null;
-function renderMenu() {
-  const emp = PROG.empire || 'abeja';
-  let h = '<div class="emps">' + EMPIRES.map(E => `<button class="emp${E.id === emp ? ' on' : ''}" data-e="${E.id}">${E.art ? `<img class="eimg" src="${E.art}" alt="">` : `<span class="ei">${E.i}</span>`}<b>${E.n}</b><small>${E.ok ? E.d : 'Próximamente'}</small></button>`).join('') + '</div>';
-  for (const Wd of WORLDS) {
-    const open = menuOpenW === Wd.id;
-    const st = LEVELS.filter(L => L.w === Wd.id).reduce((a, L) => a + (PROG.stars[L.id] || 0), 0);
-    h += `<div class="world${open ? ' open' : ''}"><button class="wh" data-w="${Wd.id}"><span class="wi">${Wd.i}</span><div><b>Mundo ${Wd.id} · ${Wd.n}</b><small>${Wd.d}</small></div><span class="wst">⭐ ${st}/9 ${open ? '▲' : '▼'}</span></button>`;
-    if (open) {
-      h += '<div class="maps">';
-      const order = [...EMPIRES].sort((a, b) => (b.id === emp) - (a.id === emp));
-      for (const E of order) {
-        const L = LEVELS.find(x => x.e === E.id && x.w === Wd.id), un = levelUnlocked(L), stars = PROG.stars[L.id] || 0;
-        h += `<button class="map${un ? '' : ' locked'}${E.id === emp ? ' mine' : ''}" data-l="${L.id}" ${un ? '' : 'disabled'}><span class="ei">${E.i}</span><div><b>${E.n} · ${L.soon ? '🚧 Próximamente' : L.n}</b><small>${L.soon ? 'Este imperio todavía se está construyendo.' : un ? `${L.enemies.length} ${L.enemies.length > 1 ? 'enemigos' : 'enemigo'} · ⭐⭐⭐ en ${L.par} días` : '🔒 Gana el mundo anterior con este imperio'}</small></div><span class="ls">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span></button>`;
-      }
-      h += '</div>';
-    }
-    h += '</div>';
-  }
-  $('worlds').innerHTML = h;
-  $('worlds').querySelectorAll('.emp').forEach(el => el.onclick = () => { PROG.empire = el.dataset.e; saveProg(); const E = EMPIRES.find(x => x.id === el.dataset.e); if (!E.ok) toast(`${E.i} El imperio de las ${E.n.toLowerCase()} llegará pronto. Por ahora juega con las abejas.`, 'info'); renderMenu(); });
-  $('worlds').querySelectorAll('.wh').forEach(el => el.onclick = () => { menuOpenW = menuOpenW === +el.dataset.w ? null : +el.dataset.w; renderMenu(); });
-  $('worlds').querySelectorAll('.map:not(.locked)').forEach(el => el.onclick = () => showBrief(el.dataset.l));
+// ----- inicio: imperio → COMENZAR → carrusel de mapas → ¡Jugar! -----
+const EMP_ART = {abeja: 'img/cartas/recolectora.webp', hormiga: 'img/cartas/hormiga/reina.webp', termita: 'img/cartas/termita/reyes.webp'};
+// zona del fondo pintado que se ve en la tarjeta de cada mapa (x %, y %) y su luz según la estación
+const MAP_CROP = [[8, 20], [38, 70], [62, 30], [88, 60], [50, 50]];
+const SEASON_TINT = ['transparent', 'rgba(255,200,80,.12)', 'rgba(200,110,30,.28)', 'rgba(235,242,248,.45)'];
+let menuW = 1;
+const empIdx = () => Math.max(0, EMPIRES.findIndex(E => E.id === (PROG.empire || 'abeja')));
+const empStars = e => LEVELS.filter(L => L.e === e).reduce((a, L) => a + (PROG.stars[L.id] || 0), 0);
+function renderMenu() { renderHome(); renderMaps(); }
+function renderHome() {
+  const E = EMPIRES[empIdx()], done = LEVELS.filter(L => L.e === E.id && PROG.stars[L.id]).length;
+  $('totStars').textContent = '⭐ ' + Object.values(PROG.stars).reduce((a, b) => a + b, 0);
+  $('ecard').innerHTML = `<div class="ebg" style="background-image:url(img/mapas/${E.id}.webp)"></div>${EMP_ART[E.id] ? `<img class="eart" src="${EMP_ART[E.id]}" alt="" onerror="this.outerHTML='<div class=&quot;eemo&quot;>${E.i}</div>'">` : `<div class="eemo">${E.i}</div>`}<div class="etx"><b>${E.i} ${E.n}</b><small>${E.d}</small></div>`;
+  $('edots').innerHTML = EMPIRES.map((x, i) => `<i class="${i === empIdx() ? 'on' : ''}"></i>`).join('');
+  $('eprog').innerHTML = `Mapas ganados: <b>${done}/5</b> · Estrellas: <b>${empStars(E.id)}/15</b>`;
 }
-function showBrief(id) {
-  const L = LEVELS.find(l => l.id === id), Wd = WORLDS.find(w => w.id === L.w), E = EMPIRES.find(x => x.id === L.e);
-  applySpecies(L.e); const cnt = {}; for (const e of L.enemies) { const k = e.big ? (L.e === 'abeja' ? 'Gran colmena' : 'Gran ' + ENEMY_INFO.rival.n.toLowerCase()) : ENEMY_INFO[e.t].n; cnt[k] = (cnt[k] || 0) + 1; }
-  $('brief').innerHTML = `<h3>${Wd.i} Mundo ${L.w} · ${E.i} ${L.n}</h3>
-    <p>Objetivo: <b>destruye ${L.enemies.length > 1 ? 'los ' + L.enemies.length + ' enemigos' : 'al enemigo'}</b> del mapa: ${Object.entries(cnt).map(([k, v]) => `${v} ${k.toLowerCase()}${v > 1 ? 's' : ''}`).join(' y ')}.</p>
-    <p style="color:var(--suave);font-size:13px">Están escondidos en la niebla: tus ${plu('exploradora')} 🧭 los encuentran. Luego tócalos en el mapa 🗺️ y manda a tus ${plu('guerrera')} y ${plu('soldado')}. Empiezas en ${['primavera', 'verano', 'otoño', 'invierno'][seasonOf(L.startDay || 0)]}. ⭐⭐⭐ si ganas en ${L.par} días o menos.</p>
-    <div style="display:flex;gap:8px"><button class="btn" id="playBtn">▶ Jugar</button><button class="btn alt" id="briefBack">Volver</button></div>`;
-  $('brief').style.display = 'block'; $('worlds').style.display = 'none';
-  $('playBtn').onclick = () => startLevel(id);
-  $('briefBack').onclick = () => { $('brief').style.display = 'none'; $('worlds').style.display = ''; };
+function firstOpenWorld(e) { const L = LEVELS.filter(x => x.e === e).find(x => levelUnlocked(x) && !PROG.stars[x.id]); return L ? L.w : 5; }
+function renderMaps() {
+  const E = EMPIRES[empIdx()];
+  applySpecies(E.id);
+  const L = LEVELS.find(x => x.e === E.id && x.w === menuW), Wd = WORLDS.find(w => w.id === menuW), un = levelUnlocked(L), st = PROG.stars[L.id] || 0;
+  $('mhead').innerHTML = `<small>Imperio de las ${E.n.toLowerCase()}</small><b>Elige un mapa</b>`;
+  $('mtabs').innerHTML = WORLDS.map(w => { const l = LEVELS.find(x => x.e === E.id && x.w === w.id); return `<button data-w="${w.id}" class="${w.id === menuW ? 'on' : ''}${levelUnlocked(l) ? '' : ' lk'}">${levelUnlocked(l) ? '' : '🔒 '}${w.id}. ${w.i}</button>`; }).join('');
+  const [cx, cy] = MAP_CROP[menuW - 1], season = seasonOf(L.startDay || 0);
+  const foes = L.enemies.map((en, i) => {
+    const a = -1.9 + i * 1.5, r = en.big ? 30 : 34, x = 50 + Math.cos(a) * r, y = 58 + Math.sin(a) * r * 0.8;
+    const im = E.id !== 'abeja' ? `background-image:url(img/enemigos/${E.id}-${en.t}.webp)` : '';
+    return `<div class="foe${en.big ? ' big' : ''}" style="left:${x}%;top:${y}%;${im}">${E.id === 'abeja' ? ENEMY_INFO[en.t].i : ''}</div>`;
+  }).join('');
+  $('mcard').style.backgroundImage = `url(img/mapas/${E.id}.webp)`;
+  $('mcard').style.backgroundPosition = `${cx}% ${cy}%`;
+  $('mcard').innerHTML = `<div class="tint" style="background:${SEASON_TINT[season]}"></div><div class="mt2"><b>${menuW}. ${L.n}</b><small>Mundo ${menuW} · ${Wd.n}</small></div><div class="nest">${E.i}</div>${foes}<div class="mst">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div>${un ? '' : `<div class="lock">🔒<small>Gana el mapa ${menuW - 1} con las ${E.n.toLowerCase()} para abrir este.</small></div>`}`;
+  $('mdots').innerHTML = WORLDS.map(w => `<i class="${w.id === menuW ? 'on' : ''}"></i>`).join('');
+  const cnt = {}; for (const en of L.enemies) { const k = en.big ? (E.id === 'abeja' ? 'gran colmena' : 'gran ' + ENEMY_INFO.rival.n.toLowerCase()) : ENEMY_INFO[en.t].n.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; }
+  const plN = k => k.split(' ').map((w, i) => i === 0 || /^(rival|hormiguero)$/.test(w) ? (/[lr]$/.test(w) ? w + 'es' : /s$/.test(w) ? w : w + 's') : w).join(' ');
+  const wd = E.id === 'abeja' ? Wd.d : Wd.d.replace('Los avisperos mandan avispones', `${SPECIES[E.id].foes[0].toUpperCase() + SPECIES[E.id].foes.slice(1)} atacan`).replace('avisperos', ENEMY_INFO.avispero.n.toLowerCase());
+  $('minfo').innerHTML = `🎯 Destruye: <b>${Object.entries(cnt).map(([k, v]) => `${v} ${v > 1 ? plN(k) : k}`).join(' y ')}</b><br>${['🌸 Empiezas en primavera', '☀️ Empiezas en verano', '🍂 Empiezas en otoño', '❄️ Empiezas en invierno'][season]} · ⭐⭐⭐ en ${L.par} días o menos<br><span style="color:var(--suave)">${wd}</span>`;
+  $('playBtn').disabled = !un;
+  $('playBtn').onclick = () => startLevel(L.id);
+  $('playBtn').dataset.l = L.id;
+  $('mtabs').querySelectorAll('button').forEach(b => b.onclick = () => { menuW = +b.dataset.w; renderMaps(); });
 }
+function showScreen(id) { for (const k of ['homeScr', 'mapScr']) $(k).style.display = k === id ? '' : 'none'; $('helpBox').style.display = 'none'; }
+function stepEmpire(d) { PROG.empire = EMPIRES[(empIdx() + d + EMPIRES.length) % EMPIRES.length].id; saveProg(); renderHome(); }
+function stepMap(d) { menuW = (menuW + d + 4) % 5 + 1; renderMaps(); }
+$('eprev').onclick = () => stepEmpire(-1); $('enext').onclick = () => stepEmpire(1);
+$('mprev').onclick = () => stepMap(-1); $('mnext').onclick = () => stepMap(1);
+$('goBtn').onclick = () => { menuW = firstOpenWorld(EMPIRES[empIdx()].id); renderMaps(); showScreen('mapScr'); };
+$('mapBack').onclick = () => { renderHome(); showScreen('homeScr'); };
+$('helpClose').onclick = () => $('helpBox').style.display = 'none';
+// deslizar con el dedo para cambiar de imperio o de mapa
+for (const [el, fn] of [['ecard', stepEmpire], ['mcard', stepMap]]) {
+  let x0 = null;
+  $(el).addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  $(el).addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) fn(dx < 0 ? 1 : -1); });
+}
+function showBrief(id) { const L = LEVELS.find(l => l.id === id); PROG.empire = L.e; menuW = L.w; renderMaps(); showScreen('mapScr'); }
 function openMenu() {
   setSpeed(0); started = false;
-  renderMenu(); $('brief').style.display = 'none'; $('worlds').style.display = '';
+  if (S && S.level) { PROG.empire = S.level.e; menuW = S.level.w; }
+  renderMenu(); showScreen(S && S.level ? 'mapScr' : 'homeScr');
   for (const id of ['over', 'win']) $(id).style.display = 'none';
   document.querySelectorAll('.modal.sheet').forEach(m => m.style.display = 'none');
   $('intro').style.display = 'flex';
@@ -2903,7 +2987,7 @@ function init() {
 }
 function init2() { prepareLevel('abeja-1'); renderMenu(); requestAnimationFrame(frame); }
 $('menuBtn').onclick = () => openMenu();
-$('helpBtn').onclick = () => { const h = $('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; };
+$('helpBtn').onclick = () => { $('helpBox').style.display = 'block'; };
 init2();
 </script>
 </body>
