@@ -281,7 +281,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.13</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.14</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -453,7 +453,7 @@ function newState() {
     cells: [], cellMap: new Map(), bees: [], hornets: [], fx: [],
     queen: null, nextId: 1,
     stats: {born: 0, built: 0, maxPop: 0, repelled: 0, daughters: 0, princesses: 0, winters: 0, larvaLost: 0, dug: 0, amber: 0},
-    unlocked: {soldado: false}, final: null, queue: [], ready: [], prodPaid: {}, prodStall: null, slots: 3, repeat: false, building: false,
+    unlocked: {soldado: false}, final: null, deaths: {vejez: 0, hambre: 0, ataque: 0, asalto: 0}, queue: [], ready: [], prodPaid: {}, prodStall: null, slots: 3, repeat: false, building: false,
     nextHornet: CFG.firstHornetDay, hornetCount: 0, bolaCd: 0,
     prefPolen: 0.4, season: 0, temp: 35, tempMult: 1, starving: 0,
     acc: {clean: 0}, factIdx: 0, nextFact: 2, log: [], over: false,
@@ -779,7 +779,7 @@ function step(dt) {
     const b = S.bees[i];
     b.age += dt * (b.caste === 'obrera' ? ageRate : 1);
     if (b.age > b.life) {
-      S.bees.splice(i, 1);
+      S.bees.splice(i, 1); if (b.caste === 'obrera' || b.caste === 'soldado') S.deaths.vejez++;
       if (b.caste === 'princesa') log('La princesa murió sin aparearse.', 'bad');
     }
   }
@@ -788,7 +788,7 @@ function step(dt) {
   if (R.miel < 0) {
     R.miel = 0; S.starving += dt;
     if (Math.random() < dt * 3) {
-      const victim = S.bees.length ? S.bees.splice(rint(0, S.bees.length - 1), 1)[0] : null;
+      const victim = S.bees.length ? S.bees.splice(rint(0, S.bees.length - 1), 1)[0] : null; if (victim) S.deaths.hambre++;
       if (victim && S.starving > 0.3 && Math.random() < 0.3) toast('🍯 ¡La colonia tiene hambre! Las abejas mueren sin miel.', 'bad');
     }
   } else S.starving = Math.max(0, S.starving - dt);
@@ -981,7 +981,7 @@ function hornetStep(h, dt, C) {
     let victims = S.bees.filter(b => b.role === 'guerrera' && !b.raid && Math.random() < 0.6);
     if (!victims.length) victims = S.bees.filter(b => b.role === 'soldado' && !b.raid && Math.random() < 0.35);
     if (!victims.length) victims = S.bees.filter(b => b.state === 'in' && b.caste === 'obrera');
-    if (victims.length) { const v = pick(victims); S.bees.splice(S.bees.indexOf(v), 1); addFx('pluma', v.x, v.y); }
+    if (victims.length) { const v = pick(victims); S.bees.splice(S.bees.indexOf(v), 1); S.deaths.ataque++; addFx('pluma', v.x, v.y); }
   }
   // si no hay defensa en la entrada, entra a comerse larvas
   if (C.guerrera + C.soldado === 0) {
@@ -2715,7 +2715,7 @@ function renderProd() {
     if (pc.dataset.id !== pk) { pc.dataset.id = pk; pc.className = ''; pc.innerHTML = `${g0 > 1 ? `<span class="qn">×${g0}</span>` : ''}${C.art ? cardArt(q[0]) : `<div class="ci">${C.i}</div>`}${C.n}`; }
     const cost = C.cost;
     $('prodTxt').innerHTML = Object.entries(cost).map(([k, v]) => `${(S.prodPaid[k] || 0).toFixed(1)}/${v} ${RI(k)}`).join(' · ')
-      + (S.ready.length >= 2 ? '<br>⏸ Esperando que la reina ponga' : S.prodStall ? `<br><span style="color:#ff9a8a">Falta ${S.prodStall}</span>` : '');
+      + (S.ready.length >= 2 ? '<br>⏸ Esperando que la reina ponga' : S.prodStall ? `<br><span style="color:#ff9a8a">Falta ${RN(S.prodStall)}</span>` : '');
   } else { pc.dataset.id = ''; pc.className = 'empty'; pc.innerHTML = 'Elige una carta abajo'; $('prodTxt').textContent = ''; }
   $('prodBar').style.width = prodFrac() * 100 + '%';
   let h = '';
@@ -2746,13 +2746,24 @@ function renderCards() {
   });
 }
 
+// pantalla de derrota: dice por qué perdiste, con las palabras de cada especie
 function gameOver() {
   S.over = true;
-  $('overText').innerHTML = `<p>Tu colonia resistió <b>${Math.floor(S.day)} días</b>.</p><ul>
-    <li>Población máxima: <b>${S.stats.maxPop}</b> abejas</li><li>Obreras nacidas: <b>${S.stats.born}</b></li>
-    <li>Avispones vencidos: <b>${S.stats.repelled}</b></li><li>Colonias hijas fundadas: <b>${S.stats.daughters}</b></li>
+  const e = S.level.e, D = S.deaths, nom = e === 'abeja' ? 'abejas' : e === 'hormiga' ? 'hormigas' : 'termitas';
+  const causes = [
+    ['vejez', D.vejez, `Tus ${nom} se murieron de viejas y no nacían suficientes nuevas para reemplazarlas. La reina solo pone los huevos que tú pides: hay que pedirle cartas seguido.`],
+    ['hambre', D.hambre, `Se acabó la ${RN('miel')} y la colonia murió de hambre. Hacían falta más ${plu('recolectora')} y más espacio en el ${e === 'abeja' ? 'panal de miel' : 'Almacén'}.`],
+    ['ataque', D.ataque, `${SP().foes[0].toUpperCase() + SP().foes.slice(1)} mataron a tus ${nom} en la entrada. Hacían falta más ${plu('guerrera')} y ${plu('soldado')}.`],
+    ['asalto', D.asalto, `Perdiste a tus ${nom} atacando a los enemigos del mapa. Manda más fuerza o espera a tener un grupo grande.`],
+  ].sort((a, b) => b[1] - a[1]);
+  const main = causes[0];
+  $('overText').innerHTML = `<p>Tu colonia resistió <b>${Math.floor(S.day)} días</b>.</p>
+    <p style="background:#00000040;border-radius:10px;padding:8px 10px"><b>¿Por qué perdiste?</b><br>${main[1] ? main[2] : `No quedó ninguna ${CARDS.cuidadora.n.toLowerCase()} ni obrera viva.`}</p>
+    <p style="font-size:13px;color:var(--suave)">Murieron: ${D.vejez} de viejas · ${D.hambre} de hambre · ${D.ataque} por ${SP().foes} · ${D.asalto} en ataques al mapa.</p><ul>
+    <li>Población máxima: <b>${S.stats.maxPop}</b> ${nom}</li><li>Obreras nacidas: <b>${S.stats.born}</b></li>
+    <li>Ataques rechazados: <b>${S.stats.repelled}</b></li>
     <li>Inviernos superados: <b>${S.stats.winters}</b></li></ul>
-    <p style="color:var(--suave)">Consejo: guarda mucha miel antes del invierno y elige bien tus cartas: sin cuidadoras la cría muere, sin recolectoras no hay comida.</p>`;
+    <p style="color:var(--suave)">Consejo: pide cartas a la reina todo el tiempo para que siempre nazcan nuevas, guarda ${RN('miel')} antes del invierno y no te quedes sin ${plu('cuidadora')} ni ${plu('recolectora')}.</p>`;
   $('over').style.display = 'flex';
 }
 
@@ -2821,7 +2832,7 @@ function enemyStep(dt, C) {
         e.killAcc -= 1;
         const pool = att.filter(b => b.caste !== 'soldado' || Math.random() < 0.4);
         const v = pool.length ? pick(pool) : pick(att);
-        att.splice(att.indexOf(v), 1); S.bees.splice(S.bees.indexOf(v), 1); S.stats.raidLost = (S.stats.raidLost || 0) + 1;
+        att.splice(att.indexOf(v), 1); S.bees.splice(S.bees.indexOf(v), 1); S.stats.raidLost = (S.stats.raidLost || 0) + 1; S.deaths.asalto++;
       }
       if (e.hp <= 0) { destroyEnemy(e); continue; }
       if (!att.length && !raiders(e).length) { toast(`💀 Tu ataque contra ${enemyName(e)} fracasó: no quedó ninguna atacante. Cría más guerreras o soldados.`, 'bad'); log(`Ataque fallido contra ${enemyName(e).toLowerCase()}.`, 'bad'); }
@@ -3110,7 +3121,7 @@ const SPECIES = {
     cards: {
       cuidadora: {n: 'Niñera', i: '🍼', d: 'Cuida huevos y larvas y las alimenta. Sin ellas la cría muere de hambre.'},
       constructora: {n: 'Excavadora', i: '⛏️', d: 'Cava túneles en la tierra marcada y arma las cámaras del hormiguero.'},
-      recolectora: {n: 'Recolectora', i: '🍃', d: 'Sale a buscar semillas, hojas y melaza (cuentan como néctar y polen).'},
+      recolectora: {n: 'Recolectora', i: '🍃', d: 'Sale a buscar semillas, hojas y rocío dulce de los pulgones, y los guarda en el Almacén.'},
       exploradora: {n: 'Exploradora', i: '🧭', d: 'Abre camino y deja un rastro de olor que siguen las recolectoras.'},
       guerrera: {pl: 'soldados', n: 'Soldado', i: '🛡️', d: 'Cabeza grande y mandíbulas fuertes. Defiende la entrada y ataca. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'grandes soldados', n: 'Gran soldado', i: '⚔️', d: 'Soldado mayor, enorme y resistente. Fuerza 5.'},
@@ -3125,7 +3136,7 @@ const SPECIES = {
     cards: {
       cuidadora: {n: 'Niñera', i: '🍼', d: 'Alimenta a las ninfas con saliva y madera digerida. Sin ellas la cría muere.'},
       constructora: {n: 'Constructora', i: '🧱', d: 'Amasa bolitas de barro y saliva para levantar el termitero.'},
-      recolectora: {n: 'Obrera', i: '🪵', d: 'Sale a comer madera y pasto (cuentan como néctar y polen).'},
+      recolectora: {n: 'Obrera', i: '🪵', d: 'Sale a buscar madera y pasto, y los guarda en el Almacén.'},
       exploradora: {n: 'Rastreadora', i: '🧭', d: 'Las termitas son casi ciegas: abren túneles y avisan con olor dónde hay comida.'},
       guerrera: {pl: 'soldados nasuto', n: 'Soldado nasuto', i: '💦', d: 'Dispara un pegamento pegajoso por la nariz. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'soldados mandíbula', n: 'Soldado mandíbula', i: '⚔️', d: 'Cabeza naranja gigante con mandíbulas como tijeras. Fuerza 5.'},
@@ -3145,7 +3156,7 @@ for (const k in ENEMY_INFO) BASE.enemies[k] = {n: ENEMY_INFO[k].n, d: ENEMY_INFO
 for (const k in ROLE_INFO) BASE.roles[k] = {n: ROLE_INFO[k].n, i: ROLE_INFO[k].i};
 function applySpecies(e) {
   const sp = SPECIES[e];
-  for (const k in CARDS) { Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora') && !((k === 'zangano' || k === 'princesa') && !CARDS[k].img); }
+  for (const k in CARDS) { Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); if (sp.cards[k] && !sp.cards[k].pl) CARDS[k].pl = CARDS[k].n.toLowerCase() + 's'; CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora') && !((k === 'zangano' || k === 'princesa') && !CARDS[k].img); }
   for (const k in ENEMY_INFO) { Object.assign(ENEMY_INFO[k], BASE.enemies[k], sp.enemies[k] || {}); if (e === 'abeja') delete ENEMY_INFO[k].img; }
   for (const k in ROLE_INFO) {
     Object.assign(ROLE_INFO[k], BASE.roles[k]);
