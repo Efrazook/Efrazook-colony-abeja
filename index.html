@@ -163,6 +163,8 @@
   .slot.full{border-style:solid;border-color:var(--miel);background:#5a3820}
   .slot.full::after{content:"✕";position:absolute;top:1px;right:4px;font-size:9px;color:var(--suave)}
   .slot.lock{opacity:.35;cursor:default}
+  .qn{position:absolute;top:2px;left:4px;z-index:2;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8a62a;color:#2a1608;font:900 12px/18px system-ui;text-align:center;box-shadow:0 1px 3px #0009}
+  #prodCard{position:relative}
   #readyRow{font-size:12px;margin-top:7px;color:var(--suave)}
   #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   @media (min-width: 560px){#cards{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -277,7 +279,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.11</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.12</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -799,7 +801,7 @@ function step(dt) {
     }
     if (Object.entries(cost).every(([k, v]) => (S.prodPaid[k] || 0) >= v - 1e-6)) {
       const done = S.queue.shift(); S.ready.push(done); S.prodPaid = {};
-      if (S.repeat && S.queue.length < S.slots) S.queue.push(done);
+      if (S.repeat) { S.queue.push(done); if (qGroups().length > S.slots) S.queue.pop(); }
     }
   }
   // --- reina ---
@@ -2642,10 +2644,22 @@ $('viewBtn').onclick = () => setView(S.view === 'mapa' ? 'colmena' : 'mapa');
 $('repeat').onchange = e => { S.repeat = e.target.checked; };
 function costText(c) { return Object.entries(c).map(([k, v]) => v + RI(k)).join(' '); }
 function canPay(c) { return Object.entries(c).every(([k, v]) => S.res[k] >= v); }
+// la fila agrupa cartas iguales seguidas: hasta 3 en un mismo espacio (se ve ×2, ×3)
+const QMAX = 3;
+function qGroups(q = S.queue) {
+  const g = [];
+  for (let i = 0; i < q.length; i++) {
+    const last = g[g.length - 1];
+    if (last && last.id === q[i] && last.n < QMAX) last.n++; else g.push({id: q[i], start: i, n: 1});
+  }
+  return g;
+}
 function queueCard(id, silent) {
   const C = CARDS[id];
   if (C.lock && !S.unlocked[C.lock]) { if (!silent) warn('🔒 Carta bloqueada. Se gana con la misión “Llega a 40 abejas adultas”.'); return false; }
-  if (S.queue.length >= S.slots) { if (!silent) warn('La fila está llena. Gana más espacios con misiones.'); return false; }
+  const g = qGroups(), last = g[g.length - 1];
+  const stacks = last && last.id === id && last.n < QMAX;
+  if (!stacks && g.length >= S.slots) { if (!silent) warn(last && last.id === id ? `Máximo ${QMAX} iguales por espacio y la fila está llena.` : 'La fila está llena. Gana más espacios con misiones.'); return false; }
   S.queue.push(id); renderProd();
   return true;
 }
@@ -2665,21 +2679,24 @@ function renderProd() {
   const pc = $('prodCard');
   if (q.length) {
     const C = CARDS[q[0]];
-    if (pc.dataset.id !== q[0]) { pc.dataset.id = q[0]; pc.className = ''; pc.innerHTML = `${C.art ? cardArt(q[0]) : `<div class="ci">${C.i}</div>`}${C.n}`; }
+    const g0 = qGroups()[0].n, pk = q[0] + g0;
+    if (pc.dataset.id !== pk) { pc.dataset.id = pk; pc.className = ''; pc.innerHTML = `${g0 > 1 ? `<span class="qn">×${g0}</span>` : ''}${C.art ? cardArt(q[0]) : `<div class="ci">${C.i}</div>`}${C.n}`; }
     const cost = C.cost;
     $('prodTxt').innerHTML = Object.entries(cost).map(([k, v]) => `${(S.prodPaid[k] || 0).toFixed(1)}/${v} ${RI(k)}`).join(' · ')
       + (S.ready.length >= 2 ? '<br>⏸ Esperando que la reina ponga' : S.prodStall ? `<br><span style="color:#ff9a8a">Falta ${S.prodStall}</span>` : '');
   } else { pc.dataset.id = ''; pc.className = 'empty'; pc.innerHTML = 'Elige una carta abajo'; $('prodTxt').textContent = ''; }
   $('prodBar').style.width = prodFrac() * 100 + '%';
   let h = '';
+  const G = qGroups();
   for (let i = 1; i <= 8; i++) {
+    const gr = G[i];
     if (i >= S.slots) h += '<div class="slot lock">🔒</div>';
-    else if (q[i]) h += `<div class="slot full" data-i="${i}">${CARDS[q[i]].art ? cardArt(q[i]) : CARDS[q[i]].i}</div>`;
+    else if (gr) h += `<div class="slot full" data-i="${gr.start + gr.n - 1}">${gr.n > 1 ? `<span class="qn">×${gr.n}</span>` : ''}${CARDS[gr.id].art ? cardArt(gr.id) : CARDS[gr.id].i}</div>`;
     else h += '<div class="slot"></div>';
   }
   if ($('queue').dataset.h !== h) { $('queue').dataset.h = h; $('queue').innerHTML = h; }
   $('queue').querySelectorAll('.slot.full').forEach(el => el.onclick = () => unqueue(+el.dataset.i));
-  pc.onclick = () => q.length && unqueue(0);
+  pc.onclick = () => q.length && unqueue(qGroups()[0].n > 1 ? qGroups()[0].n - 1 : 0);
   const freeCells = S.cells.filter(c => c.built && c.type === 'cria' && !c.brood && !c.dirty).length;
   $('readyRow').innerHTML = `🥚 Listas para poner: <b style="color:var(--texto)">${S.ready.length}</b> · celdas de cría libres: <b style="color:${freeCells ? 'var(--texto)' : '#ff9a8a'}">${freeCells}</b>` + (freeCells ? '' : '<br><span style="color:#ff9a8a">Construye más 🥚 Cría (🔨 Construir)</span>');
 }
