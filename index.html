@@ -238,7 +238,7 @@
 <div class="modal" id="intro">
   <div class="box hex-bg">
     <h1>🐝 Colony Abeja</h1>
-    <h2>Prototipo 0.7 · Elige tu imperio y conquista los 5 mundos</h2>
+    <h2>Prototipo 0.9 · Elige tu imperio y conquista los 5 mundos</h2>
     <div id="worlds"></div>
     <div id="brief" style="display:none"></div>
     <div style="text-align:center;margin-top:12px"><button class="btn alt" id="helpBtn">❓ ¿Cómo se juega?</button></div>
@@ -425,18 +425,28 @@ function buildGrid() {
   }
 }
 
+const BUG_START = [[-0.05, -0.3], [-0.45, -0.05], [0.3, -0.45], [-0.35, 0.4], [0.05, 0.1]];
 function setupStart() {
   // hormigas y termitas: solo la cámara de la reina, en un lugar al azar, y un túnel angosto a la salida
   const bug = isBug();
   let center = S.cellMap.get(key(0, 1));
   if (bug) {
-    const opts = S.cells.filter(c => { const nx = (c.x - CAV.cx) / CAV.rx, ny = (c.y - CAV.cy) / CAV.ry; return nx * nx + ny * ny < 0.4 && !c.nudo; });
-    center = pick(opts);
+    // cada nivel tiene su propio lugar fijo para la cámara de la reina (siempre el mismo al empezar)
+    const spot = BUG_START[((S.level && S.level.w) || 1) - 1] || BUG_START[0];
+    const tx = CAV.cx + spot[0] * CAV.rx, ty = CAV.cy + spot[1] * CAV.ry;
+    center = S.cells.filter(c => !c.edge).sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))[0];
+    center.nudo = false;
     const ring = neighbors(center);
     center.solid = false; center.built = true; center.type = 'cria';
     const types = ['cria', 'cria', 'cria', 'miel', 'miel', 'polen'];
     ring.forEach((c, i) => { c.solid = false; c.nudo = false; c.built = true; c.type = types[i % types.length]; });
-    for (const c of S.cells) if (distToSeg(c, center, ENT_IN) < 15 && c.solid) { c.solid = false; c.nudo = false; }
+    // túnel continuo, celda por celda, desde la cámara hasta la salida
+    for (let c = center, k = 0; c && k < 80; k++) {
+      c.solid = false; c.nudo = false;
+      const nx = neighbors(c).sort((p, q) => Math.hypot(p.x - ENT_IN.x, p.y - ENT_IN.y) - Math.hypot(q.x - ENT_IN.x, q.y - ENT_IN.y))[0];
+      if (!nx || Math.hypot(nx.x - ENT_IN.x, nx.y - ENT_IN.y) >= Math.hypot(c.x - ENT_IN.x, c.y - ENT_IN.y)) break;
+      c = nx;
+    }
   }
   for (const c of S.cells) {
     if (bug) break;
@@ -464,7 +474,8 @@ function setupStart() {
   ages.slice(0, 8).forEach((a, i) => { if (brood[i]) brood[i].brood = {caste: 'obrera', spec: bspec[i % bspec.length], age: a, hunger: 0}; });
   // obreras adultas iniciales
   const start = [['cuidadora', 4], ['constructora', 3], ['recolectora', 6], ['guerrera', 2], ['exploradora', 2]];
-  for (const [sp, n] of start) for (let i = 0; i < n; i++) spawnBee('obrera', center.x + rnd(-80, 80), center.y + rnd(-80, 80), rnd(2, 22)).spec = sp;
+  for (const [sp, n] of start) for (let i = 0; i < n; i++) { const p = bug ? randomCellPoint(c => !c.solid) : {x: center.x + rnd(-80, 80), y: center.y + rnd(-80, 80)}; spawnBee('obrera', p.x, p.y, rnd(2, 22)).spec = sp; }
+  NAV_VER++;
   S.queen = {x: center.x, y: center.y, tx: center.x, ty: center.y, angle: 0, wing: 0, layAcc: 1.5, target: null, wait: 0, age: 1, eggs: 0};
   buildMap();
 
@@ -478,7 +489,7 @@ function makePatch(x, y, t) {
   blooms.sort((a, b) => a.dy - b.dy);
   // los sitios lejanos son más ricos: vale la pena explorar
   const rich = 1 + clamp((Math.hypot(x - HIVE.x, y - HIVE.y) - 120) / 350, 0, 1.2);
-  return {x, y, t, nec: 20 * rich, pol: 15 * rich, max: 20, rich, blooms, known: false, seen: false, fav: false};
+  return {x, y, t, nec: 20 * rich, pol: 15 * rich, tot0: 35 * rich, max: 20, rich, blooms, known: false, seen: false, fav: false};
 }
 function freeSpot(minD, maxD, avoid, sep) {
   for (let k = 0; k < 400; k++) {
@@ -497,7 +508,7 @@ function buildMap() {
   const pond = freeSpot(200, 320, taken, 120) || {x: 200, y: 200};
   S.pond = {x: pond.x, y: pond.y, rx: 70, ry: 40}; taken.push({x: pond.x, y: pond.y, r: 110});
   // dos sitios cerca, ya conocidos
-  for (const t of ['amarillo', 'blanco', 'morado']) { const p = freeSpot(90, 140, taken, 85); const f = makePatch(p.x, p.y, t); f.known = f.seen = true; S.flowers.push(f); taken.push({x: p.x, y: p.y, r: 85}); }
+  for (const t of ['amarillo', 'blanco', 'morado']) { const p = freeSpot(90, 140, taken, 85); const f = makePatch(p.x, p.y, t); f.nec *= 2; f.pol *= 2; f.tot0 *= 2; f.known = f.seen = true; S.flowers.push(f); taken.push({x: p.x, y: p.y, r: 85}); }
   // el resto, escondidos en la niebla
   for (let i = 0; i < 15; i++) {
     const p = freeSpot(170, 560, taken, 85); if (!p) break;
@@ -708,13 +719,16 @@ function step(dt) {
 
   // --- flores ---
   // (los sitios lejanos se recargan más)
-  for (const f of S.flowers) {
-    const T = FLOWER_TYPES[f.t];
-    const m = SE.flor * (f.t === 'amarillo' && season === 1 ? 1.3 : 1);
-    f.max = 20 * m;
-    f.nec = Math.min(f.max * f.rich * T.nec, f.nec + dt * 14 * m * T.nec * f.rich);
-    f.pol = Math.min(f.max * f.rich * T.pol, f.pol + dt * 6 * m * T.pol * f.rich);
-    if (m === 0) { f.nec = Math.max(0, f.nec - dt * 5); f.pol = Math.max(0, f.pol - dt * 5); }
+  // los recursos no vuelven a crecer: cuando un sitio se agota desaparece del mapa
+  // y aparece otro escondido en la niebla, más lejos, para que sigas explorando
+  for (const f of S.flowers) if (f.nec < 0.8 && f.pol < 0.8) f.gone = true;
+  if (S.flowers.some(f => f.gone)) {
+    const n = S.flowers.filter(f => f.gone).length;
+    S.flowers = S.flowers.filter(f => !f.gone);
+    const taken = [{x: HIVE.x, y: HIVE.y, r: 90}, {x: S.pond.x, y: S.pond.y, r: 110}, ...S.flowers.map(f => ({x: f.x, y: f.y, r: 85})), ...(S.enemies || []).map(e => ({x: e.x, y: e.y, r: 90}))];
+    const types = Object.keys(FLOWER_TYPES);
+    for (let i = 0; i < n; i++) { const p = freeSpot(200, 620, taken, 85); if (!p) break; S.flowers.push(makePatch(p.x, p.y, pick(types))); taken.push({x: p.x, y: p.y, r: 85}); }
+    toast(`${RI('nectar')} Un sitio de comida se agotó y desapareció. Manda ${plu('exploradora')} a buscar más.`, 'info');
   }
 
   // --- equipo de excavación ---
@@ -765,6 +779,7 @@ const LOOT_INFO = {
   ambar: {a: 1, m: '💎 ¡Un trozo de ámbar con un insecto de hace miles de años! Tesoro guardado.'},
 };
 function digOut(c) {
+  NAV_VER++;
   c.solid = false; c.mark = false; c.work = 0; S.stats.dug++;
   for (let i = 0; i < 8; i++) addFx('astilla', c.x + rnd(-10, 10), c.y + rnd(-10, 10));
   if (c.loot) {
@@ -920,7 +935,7 @@ function applyTool(c) {
   }
   if (c.solid) return warn(isBug() ? `Ahí todavía hay ${RN('cera')}. Márcala con ⛏️ Excavar primero.` : 'Ahí todavía hay madera podrida. Márcala con ⛏️ Excavar primero.');
   if (t === 'demoler') {
-    if (!c.built && isBug()) { if (S.bees.some(b => b.state === 'in' && Math.hypot(b.x - c.x, b.y - c.y) < 8) && Math.random() < 0) return; c.solid = true; c.work = 0; c.mark = false; c.nudo = false; computeDepth(); return; }
+    if (!c.built && isBug()) { if (S.bees.some(b => b.state === 'in' && Math.hypot(b.x - c.x, b.y - c.y) < 8) && Math.random() < 0) return; c.solid = true; c.work = 0; c.mark = false; c.nudo = false; NAV_VER++; computeDepth(); return; }
     if (!c.built) return;
     if (c.brood) return warn('Esa celda tiene cría. Espera a que nazca.');
     if (S.queen.target === c) S.queen.target = null;
@@ -1018,6 +1033,47 @@ function chooseFlower(wantPolen) {
   }
   return best;
 }
+// azar con semilla: el mismo nivel siempre arranca igual
+function withSeed(str, fn) {
+  let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const old = Math.random;
+  Math.random = () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { fn(); } finally { Math.random = old; }
+}
+// hormigas y termitas caminan solo por lo excavado: siguen un camino de celda en celda
+let NAV_VER = 0;
+function openCellNear(p) {
+  let best = null, bd = 1e12;
+  for (const c of S.cells) if (!c.solid) { const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function navPath(a, b) {
+  if (!a || !b || a === b) return a ? [a] : [];
+  const prev = new Map([[a, null]]), q = [a];
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i]; if (c === b) break;
+    for (const n of neighbors(c)) if (!n.solid && !prev.has(n)) { prev.set(n, c); q.push(n); }
+  }
+  if (!prev.has(b)) return [a];
+  const out = []; for (let c = b; c; c = prev.get(c)) out.push(c);
+  return out.reverse();
+}
+function navMove(o, tx, ty, spd, dt, force = false) {
+  if (!isBug()) return moveTo(o, tx, ty, spd, dt);
+  const k = Math.round(tx) + ',' + Math.round(ty) + ',' + NAV_VER;
+  if (o.navK !== k) {
+    o.navK = k;
+    const from = openCellNear(o), to = openCellNear({x: tx, y: ty});
+    o.nav = navPath(from, to).map(c => ({x: c.x, y: c.y}));
+    if (from && Math.hypot(o.x - from.x, o.y - from.y) < CFG.hexR * 0.8) o.nav.shift();
+    // el último paso solo si el destino está pegado a lo excavado (por ejemplo, la cara que se está cavando)
+    if (force || !to || Math.hypot(tx - to.x, ty - to.y) < CFG.hexR * 1.15) o.nav.push({x: tx, y: ty});
+  }
+  if (!o.nav.length) return true;
+  const w = o.nav[0];
+  if (moveTo(o, w.x, w.y, spd, dt)) { o.nav.shift(); return !o.nav.length; }
+  return false;
+}
 function moveTo(o, tx, ty, spd, dt) {
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   const stepLen = spd * dt * CFG.secPerDay;
@@ -1043,11 +1099,11 @@ function animate(dt) {
         if (winter && b.role !== 'guerrera' && b.role !== 'soldado') {
           if ((b.retarget -= dt) <= 0) { b.retarget = rnd(0.3, 0.8); b.tx = S.queen.x + rnd(-55, 55); b.ty = S.queen.y + rnd(-50, 50); }
         } else if ((b.retarget -= dt) <= 0) { b.retarget = rnd(0.25, 0.9); wanderTarget(b); }
-        moveTo(b, b.tx, b.ty, b.speed * (b.caste === 'zangano' ? 0.6 : 1), dt);
+        navMove(b, b.tx, b.ty, b.speed * (b.caste === 'zangano' ? 0.6 : 1), dt);
       }
     }
     if (b.state === 'sale') {
-      if (moveTo(b, ENT_IN.x, ENT_IN.y, 130, dt)) b.state = 'tunel';
+      if (navMove(b, ENT_IN.x, ENT_IN.y, 130, dt, true)) b.state = 'tunel';
     } else if (b.state === 'tunel') {
       if (moveTo(b, ENT_OUT.x, ENT_OUT.y, 150, dt)) {
         // sale al mapa exterior
@@ -1079,6 +1135,7 @@ function animate(dt) {
       b.x += Math.sin(b.wing * 0.08) * 0.15;
       if ((b.wait -= dt) <= 0) {
         const f = b.flower;
+        if (f.gone) { b.carry = null; b.state = 'vuelve'; continue; }
         if (b.want === 'polen') { const g = Math.min(f.pol, 1.5); f.pol -= g; b.carry = {t: 'polen', a: g}; }
         else { const g = Math.min(f.nec, 5); f.nec -= g; b.carry = {t: 'nectar', a: g}; }
         b.state = 'vuelve';
@@ -1130,7 +1187,7 @@ function animate(dt) {
     }
   }
   if (q.target) { q.tx = q.target.x; q.ty = q.target.y; }
-  const arrived = moveTo(q, q.tx, q.ty, 26, dt);
+  const arrived = navMove(q, q.tx, q.ty, 26, dt);
   if (arrived && q.target && q.layAcc >= 1) {
     let caste = CELL_CASTE[q.target.type], spec = null;
     if (q.target.type === 'cria') {
@@ -1156,19 +1213,19 @@ function animate(dt) {
 function digBehavior(b, dt) {
   if (b.task === 'sacar') {
     // llevar la astilla fuera por el túnel
-    if (moveTo(b, ENT_IN.x + 10, ENT_IN.y, 95, dt)) { addFx('astillaFuera', ENT_IN.x + 10, ENT_IN.y); b.load = 0; b.task = 'cavar'; }
+    if (navMove(b, ENT_IN.x + 10, ENT_IN.y, 95, dt, true)) { addFx('astillaFuera', ENT_IN.x + 10, ENT_IN.y); b.load = 0; b.task = 'cavar'; }
     return;
   }
   let c = b.digCell;
   if (!c || !c.solid || !c.mark || !neighbors(c).some(n => !n.solid)) {
     const ts = digTargets();
-    if (!ts.length) { b.digCell = null; moveTo(b, b.tx, b.ty, b.speed, dt); return; }
+    if (!ts.length) { b.digCell = null; navMove(b, b.tx, b.ty, b.speed, dt); return; }
     ts.sort((p, q) => dist(p, b) - dist(q, b));
     c = b.digCell = ts[Math.min(ts.length - 1, rint(0, 1))];
     const open = neighbors(c).filter(n => !n.solid).sort((p, q) => dist(p, b) - dist(q, b))[0];
     b.ap = {x: c.x * 0.5 + open.x * 0.5 + rnd(-5, 5), y: c.y * 0.5 + open.y * 0.5 + rnd(-5, 5)};
   }
-  if (moveTo(b, b.ap.x, b.ap.y, b.speed * 1.2, dt)) {
+  if (navMove(b, b.ap.x, b.ap.y, b.speed * 1.2, dt)) {
     b.angle = Math.atan2(c.y - b.y, c.x - b.x) + Math.sin(b.wing * 0.3) * 0.25;
     const w = dt * (S.season === 3 ? 0.6 : 1);
     c.work += w; b.load += w;
@@ -1319,7 +1376,9 @@ function drawHabitat(t) {
 function drawBugCells(hover, hMap, pMap) {
   const R = CFG.hexR, ant = S.level.e === 'hormiga', now = performance.now() / 1000;
   const air = ant ? '#24160c' : '#3a1c0c', floor = ant ? '#8a6a48' : '#b87a46', floor2 = ant ? '#6e5236' : '#96582e';
-  // huecos (túneles y cámaras): primero el aire, unido
+  // huecos (túneles y cámaras): primero el aire, unido, y el tramo que sale hacia la superficie
+  const ent = openCellNear(ENT_IN);
+  if (ent) { ctx.strokeStyle = air; ctx.lineWidth = R * 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ent.x, ent.y); ctx.lineTo(ENT_IN.x - 20, ENT_IN.y); ctx.stroke(); ctx.lineCap = 'butt'; }
   ctx.fillStyle = air;
   for (const c of S.cells) if (!c.solid) { ctx.beginPath(); ctx.arc(c.x, c.y, R * 1.3, 0, 7); ctx.fill(); }
   for (const c of S.cells) {
@@ -1400,7 +1459,7 @@ function drawUnknown(f) {
   ctx.fillStyle = `rgba(255,255,255,${0.45 + 0.2 * Math.sin(now * 2 + f.x)})`; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', f.x, f.y - 4);
 }
 function drawLogPatch(f) {
-  const T = FLOWER_TYPES[f.t], full = clamp((f.nec + f.pol) / (Math.max(f.max * (f.rich || 1), 0.01) * (T.nec + T.pol)), 0, 1);
+  const T = FLOWER_TYPES[f.t], full = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1);
   ctx.save(); ctx.translate(f.x, f.y); ctx.rotate((f.blooms[0].dx || 0) * 0.02);
   ctx.fillStyle = '#00000030'; ctx.beginPath(); ctx.ellipse(4, 8, 40, 10, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#7a5230'; ctx.fillRect(-38, -8, 76 * (0.35 + 0.65 * full), 16);
@@ -1409,10 +1468,36 @@ function drawLogPatch(f) {
   ctx.strokeStyle = '#a08a40'; ctx.lineWidth = 1.5; for (const b of f.blooms) { ctx.beginPath(); ctx.moveTo(b.dx, 10 + b.dy * 0.3); ctx.lineTo(b.dx + 2, 10 + b.dy * 0.3 - b.h * 0.7); ctx.stroke(); }
   ctx.restore();
 }
+const SITE_ART = {
+  abeja: {amarillo: 'girasol', morado: 'lavanda', blanco: 'trebol'},
+  hormiga: {amarillo: 'semillas', morado: 'pulgones', blanco: 'manzana', azul: 'gota', rojo: 'escarabajo'},
+  termita: {amarillo: 'tronco', morado: 'aserrin', blanco: 'hongos', azul: 'arbusto', rojo: 'barro'},
+};
+const SITE_NAMES = {
+  hormiga: {amarillo: 'Semillas', morado: 'Pulgones (melaza)', blanco: 'Manzana caída', azul: 'Gotas de rocío', rojo: 'Escarabajo muerto'},
+  termita: {amarillo: 'Tronco caído', morado: 'Aserrín', blanco: 'Hongos', azul: 'Pasto seco', rojo: 'Barro húmedo'},
+};
+const FLOWER_BASE = {}; for (const k in FLOWER_TYPES) FLOWER_BASE[k] = FLOWER_TYPES[k].nombre;
+const resImg = n => img(`img/recursos/${n}.webp`);
+function drawSiteArt(f, name) {
+  const im = resImg(name); if (!im.complete || !im.naturalWidth) return false;
+  const full = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1), bee = S.level.e === 'abeja', winter = S.season === 3;
+  const n = bee ? Math.max(1, Math.ceil(3 * full)) : 1, base = bee ? 34 : 58 * (0.55 + 0.45 * full);
+  ctx.save(); if (winter && bee) ctx.globalAlpha = 0.35;
+  ctx.fillStyle = '#00000028'; ctx.beginPath(); ctx.ellipse(f.x + 3, f.y + 10, base * (bee ? 1.1 : 0.55), base * 0.18, 0, 0, 7); ctx.fill();
+  for (let i = 0; i < n; i++) {
+    const dx = bee ? [0, -20, 20][i] : 0, dy = bee ? [0, 8, 6][i] : 0, sz = base * (bee ? [1, 0.8, 0.85][i] : 1);
+    const k = sz / Math.max(im.naturalWidth, im.naturalHeight);
+    ctx.drawImage(im, f.x + dx - im.naturalWidth * k / 2, f.y + dy - im.naturalHeight * k / 2 - (bee ? 8 : 0), im.naturalWidth * k, im.naturalHeight * k);
+  }
+  ctx.restore(); return true;
+}
 function drawFlowerPatch(f) {
+  const art = S && S.level && SITE_ART[S.level.e][f.t];
+  if (art && f.known !== undefined && drawSiteArt(f, art)) return;
   if (S && S.level && S.level.e === 'termita' && f.known !== undefined && f.max !== 0.01) return drawLogPatch(f);
   const T = FLOWER_TYPES[f.t];
-  const full = clamp((f.nec + f.pol) / (Math.max(f.max * (f.rich || 1), 0.01) * (T.nec + T.pol)), 0, 1);
+  const full = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1);
   const shown = S.season === 3 ? 0 : Math.ceil(f.blooms.length * (0.25 + 0.75 * full));
   f.blooms.forEach((bl, i) => {
     const x = f.x + bl.dx, y = f.y + bl.dy;
@@ -1604,7 +1689,9 @@ function drawBrood(c, now) {
     // celda operculada
     const col = br.caste === 'soldado' ? ['#d89070', '#a85838'] : br.caste === 'zangano' ? ['#d7a860', '#9a6a28'] : br.caste === 'reina' ? ['#e0b060', '#9a6a28'] : ['#e6bf78', '#b58a42'];
     if (br.caste === 'reina') return; // la celda real ya se dibuja cerrada
-    hexPath(x, y, CFG.hexR - 4);
+    // abejas: celda tapada de cera; hormigas y termitas: capullo o ninfa, sin hexágonos
+    if (isBug()) { ctx.beginPath(); ctx.ellipse(x, y, CFG.hexR * 0.38, CFG.hexR * 0.62, (c.id % 5) * 0.5, 0, 7); col[0] = S.level.e === 'hormiga' ? '#f0e0b8' : '#f4ecd8'; col[1] = S.level.e === 'hormiga' ? '#c8a870' : '#d8c8a0'; }
+    else hexPath(x, y, CFG.hexR - 4);
     const g = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, CFG.hexR);
     g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
     ctx.fillStyle = g; ctx.fill();
@@ -1899,27 +1986,39 @@ function drawMap(now) {
   const base = (ter ? [['#d4bc6a', '#b89c4a'], ['#d8b860', '#b8963e'], ['#c09a4a', '#9a7a34'], ['#e0e2dc', '#c8ccc4']] : [['#7cc25a', '#5ea844'], ['#8cc34e', '#6aa63a'], ['#b89a4a', '#987a34'], ['#e8eef3', '#cfdbe6']])[se];
   g.addColorStop(0, base[0]); g.addColorStop(1, base[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const bgi = S.level && img(`img/mapas/${S.level.e}.webp`), painted = bgi && bgi.complete && bgi.naturalWidth > 0;
+  if (painted) {
+    ctx.drawImage(bgi, 0, 0, W, H);
+    if (se === 2) { ctx.fillStyle = 'rgba(190,110,30,0.2)'; ctx.fillRect(0, 0, W, H); }
+    if (se === 3) { ctx.fillStyle = 'rgba(236,242,248,0.55)'; ctx.fillRect(0, 0, W, H); }
+  }
   // manchas de pasto
-  for (const t of S.tufts) { ctx.fillStyle = se === 3 ? '#ffffff60' : ter ? '#9a7a30' : se === 2 ? '#7a6026' : '#4c8f35'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 6 * t.s, 2.5 * t.s, 0, 0, 7); ctx.fill(); }
+  if (!painted) for (const t of S.tufts) { ctx.fillStyle = se === 3 ? '#ffffff60' : ter ? '#9a7a30' : se === 2 ? '#7a6026' : '#4c8f35'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 6 * t.s, 2.5 * t.s, 0, 0, 7); ctx.fill(); }
   // estanque
   const P = S.pond;
+  const pim = resImg('charco'), sim = resImg('piedra'), bim = resImg('arbusto');
+  if (painted && pim.complete && pim.naturalWidth) ctx.drawImage(pim, P.x - P.rx * 1.2, P.y - P.ry * 1.3, P.rx * 2.4, P.ry * 2.6);
+  else {
   ctx.fillStyle = se === 3 ? '#cfe6f5' : '#4f9fd8'; ctx.beginPath(); ctx.ellipse(P.x, P.y, P.rx, P.ry, 0.2, 0, 7); ctx.fill();
   ctx.strokeStyle = se === 3 ? '#a8c8e0' : '#3a7fb5'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#ffffff50'; ctx.beginPath(); ctx.ellipse(P.x - 20, P.y - 10, 18, 5, 0.2, 0, 7); ctx.fill();
+  }
   // rocas
-  for (const r of S.rocks) { ctx.fillStyle = '#8a8f96'; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * 1.3, r.r, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffffff30'; ctx.beginPath(); ctx.ellipse(r.x - 2, r.y - 2, r.r * 0.6, r.r * 0.4, 0, 0, 7); ctx.fill(); }
+  if (painted && sim.complete && sim.naturalWidth) for (const r of S.rocks) ctx.drawImage(sim, r.x - r.r * 1.6, r.y - r.r * 1.3, r.r * 3.2, r.r * 2.6);
+  else for (const r of S.rocks) { ctx.fillStyle = '#8a8f96'; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * 1.3, r.r, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffffff30'; ctx.beginPath(); ctx.ellipse(r.x - 2, r.y - 2, r.r * 0.6, r.r * 0.4, 0, 0, 7); ctx.fill(); }
   // flores
   for (const f of S.flowers) {
     if (f.known) {
       drawFlowerPatch(f);
       if (f.fav) { ctx.font = '16px serif'; ctx.textAlign = 'center'; ctx.fillText('⭐', f.x, f.y - 34); }
       // barrita de cuánto queda
-      const T = FLOWER_TYPES[f.t], k = clamp((f.nec + f.pol) / (f.max * f.rich * (T.nec + T.pol) + 0.01), 0, 1);
+      const T = FLOWER_TYPES[f.t], k = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1);
       ctx.fillStyle = '#0006'; ctx.fillRect(f.x - 20, f.y + 22, 40, 4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(f.x - 20, f.y + 22, 40 * k, 4);
     } else if (f.seen) drawUnknown(f);
   }
   // árboles (copas)
-  for (const t of S.trees) {
+  if (painted && bim.complete && bim.naturalWidth) for (const t of S.trees) { ctx.fillStyle = '#00000030'; ctx.beginPath(); ctx.ellipse(t.x + 6, t.y + 8, t.r, t.r * 0.6, 0, 0, 7); ctx.fill(); if (se === 2) ctx.filter = 'sepia(0.7) saturate(1.4) hue-rotate(-20deg)'; ctx.drawImage(bim, t.x - t.r * 1.15, t.y - t.r * 1.15, t.r * 2.3, t.r * 2.3); ctx.filter = 'none'; }
+  else for (const t of S.trees) {
     ctx.fillStyle = '#00000030'; ctx.beginPath(); ctx.ellipse(t.x + 6, t.y + 8, t.r, t.r * 0.6, 0, 0, 7); ctx.fill();
     const col = se === 2 ? (t.s > 0.5 ? '#c8742a' : '#a8562a') : se === 3 ? '#8a9a8a' : (t.s > 0.5 ? '#2f7a32' : '#3d8a3a');
     ctx.fillStyle = col; for (const [dx, dy, k] of [[0, 0, 1], [-t.r * 0.5, 4, 0.7], [t.r * 0.5, 3, 0.7], [0, -t.r * 0.45, 0.7]]) { ctx.beginPath(); ctx.arc(t.x + dx, t.y + dy, t.r * k, 0, 7); ctx.fill(); }
@@ -1928,7 +2027,9 @@ function drawMap(now) {
   for (const e of S.enemies || []) drawEnemy(e, now);
   // tu nido visto desde arriba
   ctx.fillStyle = '#00000040'; ctx.beginPath(); ctx.ellipse(HIVE.x + 8, HIVE.y + 12, 46, 26, 0, 0, 7); ctx.fill();
-  if (S.level && S.level.e === 'hormiga') {
+  const hole = resImg('agujero');
+  if (S.level && S.level.e === 'hormiga' && hole.complete && hole.naturalWidth) ctx.drawImage(hole, HIVE.x - 44, HIVE.y - 40, 88, 80);
+  else if (S.level && S.level.e === 'hormiga') {
     const mg = ctx.createRadialGradient(HIVE.x - 8, HIVE.y - 8, 4, HIVE.x, HIVE.y, 40); mg.addColorStop(0, '#b08a5a'); mg.addColorStop(1, '#6a4a2a');
     ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(HIVE.x, HIVE.y, 38, 0, 7); ctx.fill();
     ctx.fillStyle = '#c8a070'; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = (i % 9) * 4; ctx.beginPath(); ctx.arc(HIVE.x + Math.cos(a) * r, HIVE.y + Math.sin(a) * r, 1.4, 0, 7); ctx.fill(); }
@@ -2637,8 +2738,8 @@ function prepareLevel(id) {
   S = newState(); S.level = L; applySpecies(L.e); loadSprites(L.e);
   S.day = L.startDay || 0; S.season = seasonOf(S.day); S.nextHornet = S.day + CFG.firstHornetDay * (S.day ? 0.6 : 1); S.nextFact = S.day + 2;
   Object.assign(S.res, L.res || {});
-  buildGrid(); setupStart();
-  if (L.extra) { const c = S.cellMap.get(key(0, 1)); for (const [sp, n] of Object.entries(L.extra)) for (let i = 0; i < n; i++) spawnBee('obrera', c.x + rnd(-80, 80), c.y + rnd(-80, 80), rnd(4, 20)).spec = sp; }
+  withSeed(L.id, () => { buildGrid(); setupStart(); });
+  if (L.extra) { const c = S.cellMap.get(key(0, 1)); for (const [sp, n] of Object.entries(L.extra)) for (let i = 0; i < n; i++) { const p = isBug() ? randomCellPoint(c => !c.solid) : {x: c.x + rnd(-80, 80), y: c.y + rnd(-80, 80)}; spawnBee('obrera', p.x, p.y, rnd(4, 20)).spec = sp; } }
   for (const b of S.bees) b.role = roleOf(b);
   for (const k in cams) Object.assign(cams[k], {uz: 1, px: 0, py: 0});
   hoverCell = null; raidTarget = null;
@@ -2652,7 +2753,7 @@ function startLevel(id) {
   setView('colmena'); setBuilding(false); setSpeed(0.4); started = true;
   const L = S.level;
   toast(`🎯 Mundo ${L.w}: destruye ${L.enemies.length > 1 ? 'los ' + L.enemies.length + ' enemigos' : 'al enemigo'}. Búscalos con tus ${plu('exploradora')} en el mapa 🗺️.`, 'info');
-  if (L.w === 1) setTimeout(() => toast('Toca 🔨 Construir para excavar y toca a la reina (punto azul) para elegir qué abeja nace.', 'info'), 3500);
+  if (L.w === 1) setTimeout(() => toast(`Toca 🔨 Construir para excavar y toca a la reina (punto azul) para elegir qué ${L.e === 'abeja' ? 'abeja' : L.e} nace.`, 'info'), 3500);
 }
 
 // ======================================================================
@@ -2706,6 +2807,8 @@ function applySpecies(e) {
   for (const k of ['miel', 'nectar', 'polen', 'cera']) { const r = RES_INFO[e][k]; $('ri_' + k).textContent = r[0]; $('chip_' + k).title = r[2]; }
   $('cCeraN').textContent = RES_INFO[e].cera[1];
   $('colBtn').querySelector('.bi').textContent = EMPIRES.find(x => x.id === e).i;
+  for (const k in FLOWER_TYPES) FLOWER_TYPES[k].nombre = (SITE_NAMES[e] || {})[k] || FLOWER_BASE[k];
+  img(`img/mapas/${e}.webp`); for (const n of [...Object.values(SITE_ART[e]), 'charco', 'piedra', 'arbusto', 'agujero']) resImg(n);
   HAB = null; applyToolNames(e);
   const w = sp.wood || BASE.wood; for (let i = 0; i < 4; i++) WOOD[i] = w[i];
 }
