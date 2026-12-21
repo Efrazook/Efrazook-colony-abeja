@@ -1505,6 +1505,14 @@ const TERR = {c: null, key: ''};
 // texturas del nido (hojas de Efrain): img/tiles/<especie>-<nombre>.webp
 const tileI = n => img(`img/tiles/${n}.webp`);
 const tileOk = n => { const i = tileI(n); return i.complete && i.naturalWidth > 0; };
+// madera de las abejas: nudo, borde de cera contra madera (mirando hacia el panal) o madera simple
+function beeWoodTile(c) {
+  if (c.nudo && tileOk('abeja-nudo')) return 'abeja-nudo';
+  let vx = 0, vy = 0;
+  for (const n of neighbors(c)) if (n.built) { vx += n.x - c.x; vy += n.y - c.y; }
+  if ((vx || vy) && tileOk('abeja-borde-izq')) return 'abeja-borde-' + (Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'izq' : 'der') : (vy < 0 ? 'arriba' : 'abajo'));
+  return 'abeja-madera' + (1 + (c.id * 7) % 4);
+}
 function hexTile(n, x, y, alpha = 1) {
   const i = tileI(n); if (!i.complete || !i.naturalWidth) return false;
   const R = CFG.hexR, w = R * SQ3 * 1.04, h = R * 2.04;
@@ -1514,7 +1522,7 @@ function hexTile(n, x, y, alpha = 1) {
 const ROOM_TILE = {hormiga: {miel: 'comida', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'},
   termita: {miel: 'suelo2', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'}};
 function preloadTiles(e) {
-  if (e === 'abeja') ['madera1', 'madera2', 'madera3', 'madera4', 'vacia', 'operculada', 'miel', 'mieltapada', 'polen', 'real', 'guardia'].forEach(n => tileI('abeja-' + n));
+  if (e === 'abeja') ['nudo', 'borde-izq', 'borde-der', 'borde-arriba', 'borde-abajo', 'madera1', 'madera2', 'madera3', 'madera4', 'vacia', 'operculada', 'miel', 'mieltapada', 'polen', 'real', 'guardia'].forEach(n => tileI('abeja-' + n));
   else ['roca1', 'roca2', 'roca3', 'roca4', 'suelo1', 'suelo2', 'suelo3', 'suelo4', 'piedra', 'comida', 'guarderia', 'reina', 'cuartel'].forEach(n => tileI(e + '-' + n));
 }
 function drawBugTerrain() {
@@ -1771,8 +1779,7 @@ function drawCells(hover) {
 const WOOD = ['#5a3519', '#4f2e15', '#62391b', '#46280f'];
 function drawSolid(c, now, digging) {
   const R = CFG.hexR;
-  if (isBug()) drawBugSolid(c); else if (hexTile('abeja-madera' + (1 + (c.id * 7 + (c.nudo ? 1 : 0)) % 4), c.x, c.y)) {
-    if (c.nudo) { ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 1.5; for (const k of [7, 4]) { ctx.beginPath(); ctx.ellipse(c.x, c.y, k, k * 0.7, c.shade, 0, 7); ctx.stroke(); } }
+  if (isBug()) drawBugSolid(c); else if (hexTile(beeWoodTile(c), c.x, c.y)) {
   } else {
   hexPath(c.x, c.y, R + 0.6);
   ctx.fillStyle = WOOD[(c.shade * 4) | 0]; ctx.fill();
