@@ -1473,7 +1473,8 @@ function drawBugCells(hover, hMap, pMap) {
   for (const c of S.cells) {
     if (c.solid || !c.built) continue;
     // la cámara se ve como una zona continua con un marco solo por fuera
-    ctx.fillStyle = ROOM_FLOOR[S.level.e].cria; ctx.fillRect(c.x - h, c.y - h, SQ, SQ);
+    const rt = `${S.level.e}-${ROOM_TILE[S.level.e][c.type] || 'guarderia'}`;
+    if (tileOk(rt)) ctx.drawImage(tileI(rt), c.x - h, c.y - h, SQ + 0.5, SQ + 0.5); else { ctx.fillStyle = ROOM_FLOOR[S.level.e].cria; ctx.fillRect(c.x - h, c.y - h, SQ, SQ); }
     ctx.fillStyle = S.level.e === 'hormiga' ? '#c8a050' : '#e0b070';
     for (const [dq, dr] of SQ_NB) { const n = S.cellMap.get(key(c.q + dq, c.r + dr)); if (n && n.built && !n.solid) continue; if (dq) ctx.fillRect(dq > 0 ? c.x + h - 4 : c.x - h, c.y - h, 4, SQ); else ctx.fillRect(c.x - h, dr > 0 ? c.y + h - 4 : c.y - h, SQ, 4); }
     if (c.type === 'miel') {
@@ -1501,8 +1502,23 @@ const ROOM_FLOOR = {hormiga: {cria: '#a08458', miel: '#a8864a', polen: '#a88a5c'
   termita: {cria: '#c89a62', miel: '#c09058', polen: '#c4a070', real: '#d0a468', soldado: '#b88a58', zangano: '#c09060'}};
 const ROOM_EDGE = {cria: '#d8b860', miel: '#e0a030', polen: '#c8a870', real: '#ffd23f', soldado: '#c84a2a', zangano: '#8a6420'};
 const TERR = {c: null, key: ''};
+// texturas del nido (hojas de Efrain): img/tiles/<especie>-<nombre>.webp
+const tileI = n => img(`img/tiles/${n}.webp`);
+const tileOk = n => { const i = tileI(n); return i.complete && i.naturalWidth > 0; };
+function hexTile(n, x, y, alpha = 1) {
+  const i = tileI(n); if (!i.complete || !i.naturalWidth) return false;
+  const R = CFG.hexR, w = R * SQ3 * 1.04, h = R * 2.04;
+  if (alpha < 1) ctx.globalAlpha = alpha;
+  ctx.drawImage(i, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = 1; return true;
+}
+const ROOM_TILE = {hormiga: {miel: 'comida', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'},
+  termita: {miel: 'suelo2', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'}};
+function preloadTiles(e) {
+  if (e === 'abeja') ['madera1', 'madera2', 'madera3', 'madera4', 'vacia', 'operculada', 'miel', 'mieltapada', 'polen', 'real', 'guardia'].forEach(n => tileI('abeja-' + n));
+  else ['roca1', 'roca2', 'roca3', 'roca4', 'suelo1', 'suelo2', 'suelo3', 'suelo4', 'piedra', 'comida', 'guarderia', 'reina', 'cuartel'].forEach(n => tileI(e + '-' + n));
+}
 function drawBugTerrain() {
-  const ant = S.level.e === 'hormiga', k = S.level.id + ':' + NAV_VER;
+  const ant = S.level.e === 'hormiga', E = S.level.e, TL = ['roca1', 'roca2', 'roca3', 'roca4', 'suelo1', 'suelo2', 'suelo3', 'suelo4', 'piedra'].every(n => tileOk(E + '-' + n)), k = S.level.id + ':' + NAV_VER + ':' + TL;
   const pad = 26, w = BUG_BOX.cols * SQ + pad * 2, hh = BUG_BOX.rows * SQ + pad * 2 + 30, sc = 2;
   if (TERR.key !== k) {
     TERR.key = k;
@@ -1513,12 +1529,19 @@ function drawBugTerrain() {
     const rockBase = ant ? '#2e2724' : '#5a2a14', stones = ant ? ['#5a4e46', '#4c423c', '#635850', '#54483f'] : ['#9a5028', '#8a4622', '#a85a2e', '#7e4020'];
     const floorA = ant ? '#8c6e48' : '#c08850', floorB = ant ? '#866844' : '#b8804a';
     // suelo de lo excavado, con un ajedrez muy suave, y el pozo de salida
-    for (const c of S.cells) if (!c.solid) { g.fillStyle = (c.q + c.r) % 2 ? floorA : floorB; g.fillRect(c.x + ox - h, c.y + oy - h, SQ, SQ); }
-    g.fillStyle = floorA; g.fillRect(ENT_IN.x + ox - h + 5, ENT_OUT.y + oy - 4, SQ - 10, ENT_IN.y - ENT_OUT.y);
+    const rv = (c, n) => 1 + Math.floor(rnd1(c, n) * 4);
+    for (const c of S.cells) if (!c.solid) { if (TL) { g.save(); g.translate(c.x + ox, c.y + oy); g.rotate(Math.floor(rnd1(c, 22) * 4) * Math.PI / 2); g.drawImage(tileI(`${E}-suelo${[1, 3, 1, 4][rv(c, 21) - 1]}`), -h - 1, -h - 1, SQ + 2, SQ + 2); g.restore(); } else { g.fillStyle = (c.q + c.r) % 2 ? floorA : floorB; g.fillRect(c.x + ox - h, c.y + oy - h, SQ, SQ); } }
+    if (TL) { for (let y = ENT_OUT.y - 4; y < ENT_IN.y - h; y += SQ) g.drawImage(tileI(`${E}-suelo1`), ENT_IN.x + ox - h + 5, y + oy, SQ - 10, Math.min(SQ, ENT_IN.y - h - y)); }
+    else { g.fillStyle = floorA; g.fillRect(ENT_IN.x + ox - h + 5, ENT_OUT.y + oy - 4, SQ - 10, ENT_IN.y - ENT_OUT.y); }
+    // roca: solo las variantes parecidas, giradas al azar y un poco más grandes para que no se noten las uniones
+    const tdraw = (n, c, ov, seed) => { g.save(); g.translate(c.x + ox, c.y + oy); g.rotate(Math.floor(rnd1(c, seed) * 4) * Math.PI / 2); if (rnd1(c, seed + 1) < 0.5) g.scale(-1, 1); g.drawImage(tileI(n), -h - ov, -h - ov, SQ + ov * 2, SQ + ov * 2); g.restore(); };
+    const ROCK = E === 'hormiga' ? ['roca1', 'roca4', 'roca1', 'roca2'] : ['roca1', 'roca3', 'roca4', 'roca1'];
+    if (TL) for (const c of S.cells) if (c.solid) tdraw(`${E}-${c.nudo ? 'roca1' : ROCK[Math.floor(rnd1(c, 31) * 4)]}`, c, 3, 40);
+    if (TL) for (const c of S.cells) if (c.solid && c.nudo) { g.save(); g.beginPath(); g.ellipse(c.x + ox, c.y + oy + 1, h - 4, h - 6, 0, 0, 7); g.clip(); g.drawImage(tileI(`${E}-piedra`), c.x + ox - h - 4, c.y + oy - h - 4, SQ + 8, SQ + 8); g.restore(); }
     // roca: fondo oscuro continuo y piedras redondeadas que se salen un poco de su baldosa (borde irregular)
     g.fillStyle = rockBase;
-    for (const c of S.cells) if (c.solid) g.fillRect(c.x + ox - h - 0.5, c.y + oy - h - 0.5, SQ + 1, SQ + 1);
-    for (const c of S.cells) if (c.solid) {
+    if (!TL) for (const c of S.cells) if (c.solid) g.fillRect(c.x + ox - h - 0.5, c.y + oy - h - 0.5, SQ + 1, SQ + 1);
+    if (!TL) for (const c of S.cells) if (c.solid) {
       const n = c.nudo ? 1 : 3;
       for (let i = 0; i < n; i++) {
         const big = c.nudo, rx = big ? 14 : 8 + rnd1(c, i) * 5, ry = rx * (0.7 + rnd1(c, i + 9) * 0.25);
@@ -1691,6 +1714,17 @@ function drawCells(hover) {
       }
       continue;
     }
+    // con texturas: celda de cera ilustrada según su contenido
+    if (tileOk('abeja-vacia')) {
+      const base = c.type === 'real' ? 'abeja-real' : c.type === 'soldado' ? 'abeja-guardia' : 'abeja-vacia';
+      hexTile(base, c.x, c.y);
+      if (c.dirty) { hexPath(c.x, c.y, R - 4); ctx.fillStyle = '#4a2a1066'; ctx.fill(); }
+      if (c.type === 'zangano') { hexPath(c.x, c.y, R - 1); ctx.strokeStyle = '#8a6420'; ctx.lineWidth = 2.4; ctx.stroke(); }
+      if (c.type === 'miel') { const f = hMap.get(c) || 0; if (f > 0.02) hexTile(f > 0.98 ? 'abeja-mieltapada' : 'abeja-miel', c.x, c.y, f > 0.98 ? 1 : 0.35 + 0.65 * f); }
+      else if (c.type === 'polen') { const f = pMap.get(c) || 0; if (f > 0.02) hexTile('abeja-polen', c.x, c.y, 0.3 + 0.7 * f); }
+      if (c.brood) drawBrood(c, now);
+      continue;
+    }
     // cera
     const old = c.type === 'cria' ? 0.12 : 0;
     hexPath(c.x, c.y, R - 0.6);
@@ -1737,7 +1771,9 @@ function drawCells(hover) {
 const WOOD = ['#5a3519', '#4f2e15', '#62391b', '#46280f'];
 function drawSolid(c, now, digging) {
   const R = CFG.hexR;
-  if (isBug()) drawBugSolid(c); else {
+  if (isBug()) drawBugSolid(c); else if (hexTile('abeja-madera' + (1 + (c.id * 7 + (c.nudo ? 1 : 0)) % 4), c.x, c.y)) {
+    if (c.nudo) { ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 1.5; for (const k of [7, 4]) { ctx.beginPath(); ctx.ellipse(c.x, c.y, k, k * 0.7, c.shade, 0, 7); ctx.stroke(); } }
+  } else {
   hexPath(c.x, c.y, R + 0.6);
   ctx.fillStyle = WOOD[(c.shade * 4) | 0]; ctx.fill();
   ctx.strokeStyle = '#2a170a'; ctx.lineWidth = 1; ctx.stroke();
@@ -1818,6 +1854,7 @@ function drawBrood(c, now) {
     const col = br.caste === 'soldado' ? ['#d89070', '#a85838'] : br.caste === 'zangano' ? ['#d7a860', '#9a6a28'] : br.caste === 'reina' ? ['#e0b060', '#9a6a28'] : ['#e6bf78', '#b58a42'];
     if (br.caste === 'reina') return; // la celda real ya se dibuja cerrada
     // abejas: celda tapada de cera; hormigas y termitas: capullo o ninfa, sin hexágonos
+    if (!isBug() && br.caste !== 'zangano' && hexTile('abeja-operculada', x, y)) { const k = (br.age - D.larva) / (D.total - D.larva); if (k > 0.85) { ctx.strokeStyle = '#3a2410aa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.28 * (k - 0.85) / 0.15); ctx.stroke(); } return; }
     if (isBug()) { ctx.beginPath(); ctx.ellipse(x, y, CFG.hexR * 0.38, CFG.hexR * 0.62, (c.id % 5) * 0.5, 0, 7); col[0] = S.level.e === 'hormiga' ? '#f0e0b8' : '#f4ecd8'; col[1] = S.level.e === 'hormiga' ? '#c8a870' : '#d8c8a0'; }
     else hexPath(x, y, CFG.hexR - 4);
     const g = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, CFG.hexR);
@@ -3013,7 +3050,7 @@ function applySpecies(e) {
   $('colBtn').querySelector('.bi').textContent = EMPIRES.find(x => x.id === e).i;
   for (const k in FLOWER_TYPES) FLOWER_TYPES[k].nombre = (SITE_NAMES[e] || {})[k] || FLOWER_BASE[k];
   img(`img/mapas/${e}.webp`); for (const n of [...Object.values(SITE_ART[e]), 'charco', 'piedra', 'arbusto', 'agujero']) resImg(n);
-  HAB = null; applyToolNames(e);
+  HAB = null; applyToolNames(e); preloadTiles(e);
   setTimeout(translatePage, 0);
   const w = sp.wood || BASE.wood; for (let i = 0; i < 4; i++) WOOD[i] = w[i];
 }
