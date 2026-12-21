@@ -281,7 +281,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.14</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.15</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -724,7 +724,8 @@ function step(dt) {
   R.nectar -= toProc; R.miel += toProc * 0.5;
 
   // --- cera: constructoras comen miel ---
-  if (R.miel > 6 && R.cera < 20) { // solo fabrican cera si hace falta construir
+  // (hormigas y termitas no gastan melaza en esto: la tierra / el barro sale de excavar)
+  if (!isBug() && R.miel > 6 && R.cera < 20) { // solo fabrican cera si hace falta construir
     const c = C.constructora * 0.5 * dt;
     R.cera = Math.min(cap.cera, R.cera + c); R.miel -= c * 1.6;
   }
@@ -784,6 +785,12 @@ function step(dt) {
     }
   }
 
+  // --- aviso temprano: poca comida para los próximos días ---
+  const daysLeft = R.miel / Math.max(0.01, C.total * CFG.eat.obrera * wf);
+  if (daysLeft < 6 && S.day > 2 && S.day - (S.lowFoodWarn || -99) > 5) {
+    S.lowFoodWarn = S.day;
+    toast(isBug() ? `${RI('miel')} ¡Queda ${RN('miel')} para ~${Math.max(1, Math.floor(daysLeft))} días! La ${RN('miel')} sale del ${RN('nectar')} ${RI('nectar')} que traen las ${plu('recolectora')} de ${S.level.e === 'hormiga' ? 'los pulgones y las gotas de rocío' : 'los troncos, el aserrín y el pasto'} (en el mapa, los sitios con ${RI('miel')}). Cría más ${plu('recolectora')} y busca sitios nuevos con ${plu('exploradora')}.` : `🍯 ¡Queda miel para ~${Math.max(1, Math.floor(daysLeft))} días! Cría más recolectoras y busca flores nuevas.`, 'bad');
+  }
   // --- hambre de la colonia ---
   if (R.miel < 0) {
     R.miel = 0; S.starving += dt;
@@ -879,6 +886,7 @@ const LOOT_INFO = {
 function digOut(c) {
   NAV_VER++;
   c.solid = false; c.mark = false; c.work = 0; S.stats.dug++;
+  if (isBug()) S.res.cera = Math.min(caps().cera, S.res.cera + 1); // cada cámara cavada da tierra
   for (let i = 0; i < 8; i++) addFx('astilla', c.x + rnd(-10, 10), c.y + rnd(-10, 10));
   if (c.loot) {
     const L = LOOT_INFO[c.loot];
@@ -1054,7 +1062,7 @@ function applyTool(c) {
   if (!c.built) {
     if (!neighbors(c).some(n => n.built) && !isBug()) return warn('El panal crece desde el panal: construye pegado a una celda existente.');
   } else cost = Math.max(0, cost - 1);
-  if (S.res.cera < cost) return warn(`Falta ${RN('cera')} (${cost} ${RI('cera')}). Las constructoras la hacen comiendo ${RN('miel')}.`);
+  if (S.res.cera < cost) return warn(isBug() ? `Falta ${RN('cera')} (${cost} ${RI('cera')}). Excava: cada cámara cavada da 1 de ${RN('cera')}.` : `Falta ${RN('cera')} (${cost} ${RI('cera')}). Las constructoras la hacen comiendo ${RN('miel')}.`);
   S.res.cera -= cost;
   if (t === 'real' && !S.bees.some(b => b.caste === 'zangano') && !S.cells.some(c => c.brood && c.brood.caste === 'zangano')) toast('💡 Consejo: la princesa necesitará 3+ zánganos para aparearse. Construye celdas de zángano ya.', 'info');
   if (!c.built) { S.stats.built++; addFx('cera', c.x, c.y); }
@@ -1225,7 +1233,8 @@ function animate(dt) {
         if (b.raid) { b.state = 'ataca'; b.fx = b.raid.x + rnd(-26, 26); b.fy = b.raid.y + rnd(-20, 20); continue; }
         const tgt = b.role === 'exploradora' ? exploreTarget() : null;
         if (tgt) { b.scout = true; b.state = 'explora'; b.fx = tgt.x; b.fy = tgt.y; continue; }
-        const wantPolen = Math.random() < clamp(S.prefPolen + (polNeed ? 0.3 : 0), 0, 1);
+        const mielNeed = S.res.miel < caps().miel * 0.3;
+        const wantPolen = Math.random() < clamp(S.prefPolen + (polNeed ? 0.3 : 0) - (mielNeed ? 0.35 : 0), 0, 1);
         const f = chooseFlower(wantPolen) || chooseFlower(!wantPolen);
         if (!f) { b.state = 'vuelve'; b.carry = null; b.flower = null; }
         else { b.state = 'vuela'; b.flower = f; b.want = (wantPolen && f.pol >= 0.8) || f.nec < 0.8 ? 'polen' : 'nectar'; b.fx = f.x + rnd(-26, 26); b.fy = f.y + rnd(-14, 10); }
@@ -2223,6 +2232,10 @@ function drawMap(now) {
       // barrita de cuánto queda
       const T = FLOWER_TYPES[f.t], k = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1);
       ctx.fillStyle = '#0006'; ctx.fillRect(f.x - 20, f.y + 22, 40, 4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(f.x - 20, f.y + 22, 40 * k, 4);
+      // qué da este sitio: el ícono grande es lo que más tiene
+      const gives = [[isBug() ? RI('miel') : RI('nectar'), T.nec], [RI('polen'), T.pol]].filter(g => g[1] >= 0.7).sort((a, b) => b[1] - a[1]);
+      ctx.textAlign = 'center'; ctx.fillStyle = '#0008'; const gw = gives.length * 18 + 6; ctx.beginPath(); ctx.roundRect(f.x - gw / 2, f.y + 28, gw, 20, 8); ctx.fill();
+      gives.forEach((g, i) => { ctx.font = (i === 0 ? 15 : 12) + 'px serif'; ctx.fillText(g[0], f.x - (gives.length - 1) * 9 + i * 18, f.y + 43); });
     } else if (f.seen) drawUnknown(f);
   }
   // árboles (copas)
@@ -2541,7 +2554,7 @@ function infoAt(p) {
   if (S.view === 'mapa') {
     const f = siteAt(p);
     if (f && !f.known) return '<b>¿Flores?</b><br>Una exploradora lo vio. Al volver a la colmena bailará para enseñarlo.';
-    if (f) { const T = FLOWER_TYPES[f.t]; return `<b>${T.nombre}</b>${f.fav ? ' ⭐' : ''}<br>Néctar ${f.nec.toFixed(1)} · Polen ${f.pol.toFixed(1)}<br>Distancia: ${Math.round(Math.hypot(f.x - HIVE.x, f.y - HIVE.y) / 4)} m · riqueza ×${f.rich.toFixed(1)}` + (f.t === 'rojo' ? '<br><i>Las abejas casi no ven el rojo.</i>' : f.t === 'morado' ? '<br><i>El violeta es el color que mejor aprenden.</i>' : '') + '<br><small>Toca para marcar prioridad ⭐</small>'; }
+    if (f) { const T = FLOWER_TYPES[f.t]; return `<b>${T.nombre}</b>${f.fav ? ' ⭐' : ''}<br>${isBug() ? `Da ${RI('miel')} ${RN('miel')} (${(f.nec / 2).toFixed(1)}) · ${RI('polen')} ${RN('polen')} (${f.pol.toFixed(1)})` : `Néctar ${f.nec.toFixed(1)} · Polen ${f.pol.toFixed(1)}`}<br>Distancia: ${Math.round(Math.hypot(f.x - HIVE.x, f.y - HIVE.y) / 4)} m · riqueza ×${f.rich.toFixed(1)}` + (f.t === 'rojo' ? '<br><i>Las abejas casi no ven el rojo.</i>' : f.t === 'morado' ? '<br><i>El violeta es el color que mejor aprenden.</i>' : '') + '<br><small>Toca para marcar prioridad ⭐</small>'; }
     if (Math.hypot(p.x - HIVE.x, p.y - HIVE.y) < 36) return `<b>${SP().casa}</b><br>${SP().hueco}`;
     if (!isSeen(p.x, p.y)) return '<b>Sin explorar</b><br>Cría exploradoras 🧭 para descubrir lo que hay aquí.';
     return '';
@@ -2664,7 +2677,7 @@ function setSpeed(s) {
 }
 document.querySelectorAll('#speed button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
 $('pref').oninput = e => { S.prefPolen = e.target.value / 100; prefText(); };
-function prefText() { const p = Math.round(S.prefPolen * 100); $('prefTxt').textContent = `${100 - p}% buscan néctar · ${p}% buscan polen`; }
+function prefText() { const p = Math.round(S.prefPolen * 100); $('prefTxt').textContent = `${100 - p}% buscan ${isBug() ? RN('miel') : RN('nectar')} · ${p}% buscan ${RN('polen')}`; }
 $('bola').onclick = useBola;
 function setView(v) {
   S.view = v; hoverCell = null;
