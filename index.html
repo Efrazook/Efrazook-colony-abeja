@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Colony Abeja · Prototipo 0.4</title>
+<title>Colonias: El Imperio Diminuto</title>
 <meta name="claude:search" content="Juego de colonia de abejas: la colmena empieza tapada de madera podrida y el jugador marca qué excavar, elige con cartas qué abeja nace (cuidadora, constructora, recolectora, exploradora, guerrera) y construye panal hexagonal de cría, miel y polen. Un mapa exterior con niebla se revela con exploradoras y las recolectoras viajan a las flores descubiertas. Estilo ilustrado cálido, estaciones, avispones y misiones.">
 <style>
   :root{
@@ -102,6 +102,7 @@
   #intro .scr{width:min(460px,100%);min-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
   .stop{width:100%;display:flex;align-items:center;justify-content:space-between}
   .logo{font-weight:900;font-size:26px;color:var(--miel2);text-shadow:0 3px 0 #5a3000;line-height:1}.logo small{display:block;font-size:11px;color:var(--suave);font-weight:600;text-shadow:none;margin-top:3px}
+  .logo .lsub{display:block;font-size:15px;color:#fff4dc;letter-spacing:1px;text-shadow:0 2px 0 #000;margin-top:2px}
   .tstar{background:#00000055;border:1px solid var(--borde);border-radius:20px;padding:5px 12px;font-weight:800;color:#ffd23f}
   .showcase{width:100%;display:flex;align-items:center;gap:6px;margin-top:6px;touch-action:pan-y}
   .arr{flex:0 0 38px;height:38px;border-radius:50%;border:2px solid #9a6a36;background:#1d1108d9;color:var(--miel2);font-size:24px;font-weight:900;cursor:pointer;line-height:1}
@@ -276,7 +277,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colony Abeja<small>Prototipo 0.10</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.10</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>

@@ -1,4 +1,4 @@
-# Colony Abeja 🐝
+# Colonias: El Imperio Diminuto
 
 Juego de colonia de abejas, hecho como un solo archivo HTML (sin librerías). Pensado para jugar en el móvil en vertical.
 
