@@ -277,7 +277,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.10</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.11</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -377,8 +377,8 @@ const CARDS = {
   constructora:{art: 1, i: '🧱', n: 'Constructora', cost: {miel: 3},            d: 'Excava la madera marcada (60% de ellas) y las demás fabrican cera comiendo miel.'},
   recolectora: {art: 1, i: '🌼', n: 'Recolectora', cost: {miel: 2},            d: 'Sale al prado por néctar y polen. Vive menos: el vuelo gasta sus alas.'},
   exploradora: {art: 1, i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Busca flores nuevas en el prado y las enseña con la danza del meneo.'},
-  guerrera:    {art: 1, i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 2.'},
-  soldado:     {art: 1, i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 4). No recolecta.', lock: 'soldado'},
+  guerrera:    {art: 1, i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 3. Las demás obreras pegan 1.'},
+  soldado:     {art: 1, i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 5). No recolecta.', lock: 'soldado'},
 };
 const CELL_CASTE = {cria: 'obrera', zangano: 'zangano', real: 'reina', soldado: 'soldado'};
 
@@ -951,18 +951,20 @@ function dailyTick() {
 function spawnHornet() {
   S.hornetCount++;
   const hp = 6 + S.hornetCount * 5;
-  S.hornets.push({x: W + 30, y: rnd(380, 480), hp, maxHp: hp, state: 'llega', t: 0, wing: 0, ate: 0, killAcc: 0, eatAcc: 0});
+  S.hornets.push({x: W + 30, y: S.sq ? ENT_OUT.y - 8 : rnd(380, 480), hp, maxHp: hp, state: 'llega', t: 0, wing: 0, ate: 0, killAcc: 0, eatAcc: 0});
   S.nextHornet = S.day + rnd(9, 14);
   toast(`⚠️ ¡${SP().foeUn[0].toUpperCase() + SP().foeUn.slice(1)} se acerca a ${SP().casa.toLowerCase()}!`, 'bad');
   log(`${SP().foe[0].toUpperCase() + SP().foe.slice(1)} #${S.hornetCount} a la vista (fuerza ${hp}).`, 'bad');
 }
-function defensePower(C) { return C.guerrera * 2 + C.soldado * 4 + (C.inside - C.guerrera - C.soldado) * 0.08; }
+// todas las obreras dentro pegan 1; guerreras 3 y soldados 5
+function defensePower(C) { return C.guerrera * 3 + C.soldado * 5 + Math.max(0, C.inside - C.guerrera - C.soldado) * 1; }
 function hornetStep(h, dt, C) {
   if (h.state !== 'pelea') return;
   const dp = defensePower(C);
   h.hp -= dp * 1.5 * dt;
   // el avispón mata defensoras (primero guerreras y soldados)
-  h.killAcc += dt * (2.2 + S.hornetCount * 0.25);
+  // con una colonia chica el enemigo mata menos, para que no te borre al empezar
+  h.killAcc += dt * (2.2 + S.hornetCount * 0.25) * clamp(C.total / 20, 0.25, 1);
   while (h.killAcc >= 1) {
     h.killAcc -= 1;
     let victims = S.bees.filter(b => b.role === 'guerrera' && !b.raid && Math.random() < 0.6);
@@ -1178,8 +1180,18 @@ function animate(dt) {
   const season = S.season, winter = season === 3;
   const C = counts();
   const polNeed = S.res.polen < caps().polen * 0.25;
+  // nadie sale a buscar enemigos: solo si atacan la entrada, todas las de adentro corren a defenderla a la vez
+  const underAttack = S.hornets.some(h => h.state === 'pelea');
   for (const b of S.bees) {
     b.wing += dt * CFG.secPerDay * 60;
+    b.def = false;
+    if (underAttack && b.state === 'in' && b.caste === 'obrera' && !b.raid) {
+      b.def = true;
+      if ((b.retarget -= dt) <= 0 || !b.defT) { b.retarget = rnd(0.4, 0.9); b.defT = 1; b.tx = ENT_IN.x + rnd(-22, 22); b.ty = ENT_IN.y + rnd(4, 46); }
+      navMove(b, b.tx, b.ty, b.speed * 1.6, dt);
+      continue;
+    }
+    b.defT = 0;
     if (b.state === 'in' && b.job === 'cavar') { digBehavior(b, dt); continue; }
     if (b.state === 'in') {
       if ((b.role === 'recolectora' || b.role === 'exploradora') && !winter && (b.wait -= dt) <= 0) {
@@ -1294,9 +1306,9 @@ function animate(dt) {
   // avispones
   for (const h of S.hornets) {
     h.wing += dt * CFG.secPerDay * 50;
-    if (h.state === 'llega') { if (moveTo(h, ENT_OUT.x + 26, ENT_OUT.y - 14 + Math.sin(h.wing * 0.03) * 8, 70, dt)) { h.state = 'pelea'; h.t = 0; toast(S.level.e === 'abeja' ? '⚔️ ¡El avispón ataca la entrada! Usa la bola caliente si tu defensa no alcanza.' : `⚔️ ¡${SP().foeEl[0].toUpperCase() + SP().foeEl.slice(1)} ataca la entrada!`, 'bad'); } }
-    else if (h.state === 'pelea') { h.x = ENT_OUT.x + 26 + Math.sin(h.wing * 0.02) * 10; h.y = ENT_OUT.y - 14 + Math.cos(h.wing * 0.027) * 8; if (Math.random() < 0.3) addFx('chispa', h.x + rnd(-16, 16), h.y + rnd(-12, 12)); }
-    else if (h.state === 'huye') { moveTo(h, W + 80, 200, 90, dt); }
+    if (h.state === 'llega') { h.t += dt; if (S.sq) h.y = ENT_OUT.y - 8; if (moveTo(h, ENT_OUT.x + 30, S.sq ? ENT_OUT.y - 8 : ENT_OUT.y - 14 + Math.sin(h.wing * 0.03) * 8, S.sq ? 140 : 70, dt) || h.t > 6) { h.x = ENT_OUT.x + 30; h.state = 'pelea'; h.t = 0; toast(S.level.e === 'abeja' ? '⚔️ ¡El avispón ataca la entrada! Usa la bola caliente si tu defensa no alcanza.' : `⚔️ ¡${SP().foeEl[0].toUpperCase() + SP().foeEl.slice(1)} ataca la entrada!`, 'bad'); } }
+    else if (h.state === 'pelea') { h.x = ENT_OUT.x + 30 + Math.sin(h.wing * 0.02) * (S.sq ? 6 : 10); h.y = S.sq ? ENT_OUT.y - 8 : ENT_OUT.y - 14 + Math.cos(h.wing * 0.027) * 8; if (Math.random() < 0.3) addFx('chispa', h.x + rnd(-16, 16), h.y + rnd(-12, 12)); }
+    else if (h.state === 'huye') { moveTo(h, W + 80, S.sq ? ENT_OUT.y - 8 : 200, S.sq ? 140 : 90, dt); }
     else if (h.state === 'muerto') { h.t += dt; h.y += dt * CFG.secPerDay * 60; }
   }
   S.hornets = S.hornets.filter(h => !(h.state === 'huye' && h.x > W + 60) && !(h.state === 'muerto' && h.t > 0.6));
@@ -1914,6 +1926,7 @@ function skinKey(skin) {
   return `${e}/${skin}`;
 }
 function beeRowIn(b) {
+  if (b.def && !beeMoving(b)) return ROW.atacar;
   if (beeMoving(b)) return ROW.caminar;
   const sk = beeSkin(b);
   if (b.job === 'cavar' || sk === 'cuidadora' || sk === 'constructora') return ROW.trabajar;
@@ -2984,7 +2997,7 @@ function openMenu() {
 function prepareLevel(id) {
   const L = LEVELS.find(l => l.id === id && !l.soon) || LEVELS[0];
   S = newState(); S.level = L; applySpecies(L.e); loadSprites(L.e);
-  S.day = L.startDay || 0; S.season = seasonOf(S.day); S.nextHornet = S.day + CFG.firstHornetDay * (S.day ? 0.6 : 1); S.nextFact = S.day + 2;
+  S.day = L.startDay || 0; S.season = seasonOf(S.day); S.nextHornet = S.day + CFG.firstHornetDay * (S.day ? 0.6 : 1) * (isBug() ? 1.5 : 1); S.nextFact = S.day + 2;
   Object.assign(S.res, L.res || {});
   withSeed(L.id, () => { buildGrid(); setupStart(); });
   if (L.extra && !isBug()) { const c = S.cellMap.get(key(0, 1)); for (const [sp, n] of Object.entries(L.extra)) for (let i = 0; i < n; i++) { const p = isBug() ? randomCellPoint(c => !c.solid) : {x: c.x + rnd(-80, 80), y: c.y + rnd(-80, 80)}; spawnBee('obrera', p.x, p.y, rnd(4, 20)).spec = sp; } }
@@ -3016,8 +3029,8 @@ const SPECIES = {
       constructora: {n: 'Excavadora', i: '⛏️', d: 'Cava túneles en la tierra marcada y arma las cámaras del hormiguero.'},
       recolectora: {n: 'Recolectora', i: '🍃', d: 'Sale a buscar semillas, hojas y melaza (cuentan como néctar y polen).'},
       exploradora: {n: 'Exploradora', i: '🧭', d: 'Abre camino y deja un rastro de olor que siguen las recolectoras.'},
-      guerrera: {pl: 'soldados', n: 'Soldado', i: '🛡️', d: 'Cabeza grande y mandíbulas fuertes. Defiende la entrada y ataca. Fuerza 2.'},
-      soldado: {pl: 'grandes soldados', n: 'Gran soldado', i: '⚔️', d: 'Soldado mayor, enorme y resistente. Fuerza 4.'},
+      guerrera: {pl: 'soldados', n: 'Soldado', i: '🛡️', d: 'Cabeza grande y mandíbulas fuertes. Defiende la entrada y ataca. Fuerza 3. Las demás obreras pegan 1.'},
+      soldado: {pl: 'grandes soldados', n: 'Gran soldado', i: '⚔️', d: 'Soldado mayor, enorme y resistente. Fuerza 5.'},
     },
     enemies: {rival: {n: 'Hormiguero rival', d: 'Hormigas negras de otra colonia. Mandan saqueadoras a robar tu comida si tu entrada está mal defendida.', img: 'hormiga-rival'},
       avispero: {n: 'Nido de arañas', d: 'Mientras siga en pie, las arañas vienen a cazar a tus hormigas.', img: 'hormiga-avispero'}},
@@ -3029,8 +3042,8 @@ const SPECIES = {
       constructora: {n: 'Constructora', i: '🧱', d: 'Amasa bolitas de barro y saliva para levantar el termitero.'},
       recolectora: {n: 'Obrera', i: '🪵', d: 'Sale a comer madera y pasto (cuentan como néctar y polen).'},
       exploradora: {n: 'Rastreadora', i: '🧭', d: 'Las termitas son casi ciegas: abren túneles y avisan con olor dónde hay comida.'},
-      guerrera: {pl: 'soldados nasuto', n: 'Soldado nasuto', i: '💦', d: 'Dispara un pegamento pegajoso por la nariz. Fuerza 2.'},
-      soldado: {pl: 'soldados mandíbula', n: 'Soldado mandíbula', i: '⚔️', d: 'Cabeza naranja gigante con mandíbulas como tijeras. Fuerza 4.'},
+      guerrera: {pl: 'soldados nasuto', n: 'Soldado nasuto', i: '💦', d: 'Dispara un pegamento pegajoso por la nariz. Fuerza 3. Las demás obreras pegan 1.'},
+      soldado: {pl: 'soldados mandíbula', n: 'Soldado mandíbula', i: '⚔️', d: 'Cabeza naranja gigante con mandíbulas como tijeras. Fuerza 5.'},
     },
     enemies: {rival: {n: 'Hormigas cazadoras', d: 'Hormigas que asaltan termiteros. Mandan saqueadoras si tu entrada está mal defendida.', img: 'termita-rival'},
       avispero: {n: 'Oso hormiguero', d: 'Mientras siga cerca, vuelve a meter la lengua en tu termitero.', img: 'termita-avispero'}},
