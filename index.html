@@ -29,6 +29,8 @@
   #hudTC{left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));text-align:center;max-width:46%}
   #hudTC>div{background:#1d1108d9;border:1px solid #6b4526;border-radius:10px;padding:3px 10px;font-size:12.5px;margin-bottom:4px}
   #goal{color:var(--miel2);cursor:pointer}
+  #goal.ready{background:#e8a62a;color:#2a1608;font-weight:900;animation:pulse 1s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.06);box-shadow:0 0 14px #ffc84a}}
   #hudTR{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:4px}
   #speed{display:flex;gap:4px}
   #speed button{background:#1d1108d9;color:var(--texto);border:1px solid var(--borde);border-radius:10px;width:40px;height:36px;cursor:pointer;font-weight:900;font-size:13px}
@@ -279,7 +281,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.12</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.13</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -381,6 +383,9 @@ const CARDS = {
   exploradora: {art: 1, i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Busca flores nuevas en el prado y las enseña con la danza del meneo.'},
   guerrera:    {art: 1, i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 3. Las demás obreras pegan 1.'},
   soldado:     {art: 1, i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 5). No recolecta.', lock: 'soldado'},
+  // misión final: el vuelo nupcial
+  zangano:     {art: 0, i: '♂️', n: 'Zángano',     cost: {miel: 3, polen: 1},   d: 'Macho con alas. No trabaja ni pelea: solo sirve para el vuelo nupcial.', lock: 'vuelo'},
+  princesa:    {art: 0, i: '👸', n: 'Princesa',    cost: {miel: 5, polen: 4},   d: 'Futura reina con alas. En el vuelo nupcial funda tu próxima colonia.', lock: 'vuelo'},
 };
 const CELL_CASTE = {cria: 'obrera', zangano: 'zangano', real: 'reina', soldado: 'soldado'};
 
@@ -448,7 +453,7 @@ function newState() {
     cells: [], cellMap: new Map(), bees: [], hornets: [], fx: [],
     queen: null, nextId: 1,
     stats: {born: 0, built: 0, maxPop: 0, repelled: 0, daughters: 0, princesses: 0, winters: 0, larvaLost: 0, dug: 0, amber: 0},
-    unlocked: {soldado: false}, queue: [], ready: [], prodPaid: {}, prodStall: null, slots: 3, repeat: false, building: false,
+    unlocked: {soldado: false}, final: null, queue: [], ready: [], prodPaid: {}, prodStall: null, slots: 3, repeat: false, building: false,
     nextHornet: CFG.firstHornetDay, hornetCount: 0, bolaCd: 0,
     prefPolen: 0.4, season: 0, temp: 35, tempMult: 1, starving: 0,
     acc: {clean: 0}, factIdx: 0, nextFact: 2, log: [], over: false,
@@ -519,7 +524,7 @@ function setupStart() {
     center.nudo = false;
     const ring = S.cells.filter(c => c !== center && Math.abs(c.q - center.q) <= 1 && Math.abs(c.r - center.r) <= 1);
     center.solid = false; center.built = true; center.type = 'cria';
-    const types = ['miel', 'cria', 'miel', 'cria', 'cria', 'polen', 'cria', 'polen'];
+    const types = ['miel', 'cria', 'miel', 'cria', 'cria', 'miel', 'cria', 'miel'];
     ring.forEach((c, i) => { c.solid = false; c.nudo = false; c.built = true; c.type = types[i % types.length]; });
     // pozo de salida: una columna recta desde la cámara hasta la superficie
     for (let r = center.r - 1; r >= 0; r--) { const c = S.cellMap.get(key(center.q, r)); c.solid = false; c.nudo = false; c.loot = null; }
@@ -684,7 +689,9 @@ function counts() {
 }
 function cellsOf(type) { return S.cells.filter(c => c.built && c.type === type); }
 function caps() {
-  const m = cellsOf('miel').length, p = cellsOf('polen').length;
+  // hormigas y termitas: un solo Almacén donde entra toda la comida
+  const st = cellsOf('miel').length + cellsOf('polen').length;
+  const m = isBug() ? st : cellsOf('miel').length, p = isBug() ? st : cellsOf('polen').length;
   return {
     miel: CFG.capBase.miel + m * CFG.capPerCell.miel,
     polen: CFG.capBase.polen + p * CFG.capPerCell.polen,
@@ -832,7 +839,8 @@ function step(dt) {
   enemyStep(dt, C);
 
   // --- princesas: vuelo nupcial ---
-  for (const b of S.bees) if (b.caste === 'princesa' && b.age > 4 && !b.flown) nuptial(b);
+  // (en la misión final el vuelo lo lanzas tú)
+  if (!S.final && !isBug()) for (const b of S.bees) if (b.caste === 'princesa' && b.age > 4 && !b.flown) nuptial(b);
 
   // --- registro ---
   S.stats.maxPop = Math.max(S.stats.maxPop, C.total);
@@ -887,9 +895,10 @@ function emerge(c) {
   const caste = c.brood.caste, spec = c.brood.spec;
   c.brood = null; c.dirty = true;
   if (caste === 'reina') {
-    const b = spawnBee('princesa', c.x, c.y + 10, 0); b.life = 14;
+    const b = spawnBee('princesa', c.x, c.y + 10, 0); b.life = S.final ? 999 : 14;
     S.stats.princesses++;
-    toast('👸 ¡Nació una princesa! En 4 días hará su vuelo nupcial. Necesita zánganos.', 'good');
+    if (S.final) toast(`👸 ¡Nació tu ${CARDS.princesa.n.toLowerCase()}! Espera dentro hasta que lances el vuelo nupcial.`, 'good');
+    else toast('👸 ¡Nació una princesa! En 4 días hará su vuelo nupcial. Necesita zánganos.', 'good');
     log('Nació una princesa en la celda real.', 'good');
     return;
   }
@@ -898,7 +907,7 @@ function emerge(c) {
   if (S.stats.born === 1) toast(`🐝 ¡Nació tu primera ${CARDS[spec || 'cuidadora'].n.toLowerCase()}!`, 'good');
   if (caste === 'soldado') log('Nació una soldado. Irá directo a la entrada.', 'good');
   else if (caste === 'obrera') log(`Nació una ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
-  if (caste === 'zangano' && Math.random() < 0.3) log('Nació un zángano.', 'info');
+  if (caste === 'zangano') { if (S.final) { nb.life = 999; toast(`♂️ ¡Nació un ${CARDS.zangano.n.toLowerCase()}!`, 'good'); } else if (Math.random() < 0.3) log('Nació un zángano.', 'info'); }
 }
 
 function nuptial(p) {
@@ -930,7 +939,7 @@ function onSeason(season) {
     const needW = Math.ceil(S.bees.length * CFG.eat.obrera * CFG.eat.invierno * CFG.seasonDays * 1.2 + 10);
     setTimeout(() => toast(`🍯 Para pasar el invierno necesitarás unos ${needW} de miel. Quizá conviene criar menos y guardar más.`, 'info'), 2500);
     const drones = S.bees.filter(b => b.caste === 'zangano');
-    if (drones.length) {
+    if (drones.length && !S.final) {
       S.bees = S.bees.filter(b => b.caste !== 'zangano');
       log(`Otoño: las obreras expulsaron a ${drones.length} zánganos de la colmena.`, 'info');
       toast(`🍂 Las obreras echaron a ${drones.length} zánganos: en otoño ya no sirven y comen mucho.`, 'info');
@@ -1009,8 +1018,8 @@ const TOOLS = [
 ];
 const TOOL_BASE = TOOLS.map(t => ({i: t.i, n: t.n, c: t.c}));
 const TOOL_SP = {
-  hormiga: {excavar: ['⛏️', 'Excavar', 'marca tierra'], cria: ['🥚', 'Cría', '1 tierra · huevos'], miel: ['🍯', 'Melaza', '1 tierra · +6 melaza'], polen: ['🌰', 'Granero', '1 tierra · +5 semillas'], zangano: ['♂️', 'Machos', '2 tierra'], real: ['👑', 'Princesa', '4 tierra'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
-  termita: {excavar: ['⛏️', 'Excavar', 'marca barro'], cria: ['🥚', 'Cría', '1 barro · huevos'], miel: ['🪵', 'Madera', '1 barro · +6 madera'], polen: ['🍄', 'Hongos', '1 barro · +5 hongos'], zangano: ['♂️', 'Reyes jóvenes', '2 barro'], real: ['👑', 'Reina joven', '4 barro'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
+  hormiga: {excavar: ['⛏️', 'Excavar', 'marca tierra'], cria: ['🥚', 'Cría', '1 tierra · huevos'], miel: ['📦', 'Almacén', '1 tierra · guarda toda la comida'], zangano: ['♂️', 'Machos', '2 tierra'], real: ['👑', 'Princesa', '4 tierra'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
+  termita: {excavar: ['⛏️', 'Excavar', 'marca barro'], cria: ['🥚', 'Cría', '1 barro · huevos'], miel: ['📦', 'Almacén', '1 barro · guarda toda la comida'], zangano: ['♂️', 'Reyes jóvenes', '2 barro'], real: ['👑', 'Reina joven', '4 barro'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
 };
 function applyToolNames(e) { TOOLS.forEach((t, i) => { Object.assign(t, TOOL_BASE[i]); const o = TOOL_SP[e] && TOOL_SP[e][t.id]; if (o) { t.i = o[0]; t.n = o[1]; t.c = o[2]; } }); }
 let lastWarn = 0, paintMark = true;
@@ -1187,6 +1196,7 @@ function animate(dt) {
   for (const b of S.bees) {
     b.wing += dt * CFG.secPerDay * 60;
     b.def = false;
+    if (b.state === 'nupcial') { nupcialStep(b, dt); continue; }
     if (underAttack && b.state === 'in' && b.caste === 'obrera' && !b.raid) {
       b.def = true;
       if ((b.retarget -= dt) <= 0 || !b.defT) { b.retarget = rnd(0.4, 0.9); b.defT = 1; b.tx = ENT_IN.x + rnd(-22, 22); b.ty = ENT_IN.y + rnd(4, 46); }
@@ -1299,6 +1309,8 @@ function animate(dt) {
     if (q.target.type === 'cria') {
       spec = S.ready.shift();
       if (spec === 'soldado') caste = 'soldado';
+      else if (spec === 'zangano') { caste = 'zangano'; spec = null; }
+      else if (spec === 'princesa') { caste = 'reina'; spec = null; }
     }
     q.target.brood = {caste, spec, age: 0, hunger: 0};
     q.layAcc -= 1; q.eggs++; q.target = null;
@@ -1913,8 +1925,18 @@ function drawSprite(name, x, y, ang, row, size, seed = 0, frame = null) {
   ctx.restore(); return true;
 }
 const SKIN_ROLES = ['cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera', 'soldado'];
+// alas transparentes de machos y princesas (hormigas y termitas)
+function drawWings(b, flap) {
+  const big = b.caste === 'princesa', L = big ? 22 : 17, a = flap ? Math.sin(TNOW * 60 + b.id) * 0.5 : 0;
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
+  ctx.fillStyle = 'rgba(235,240,255,.55)'; ctx.strokeStyle = 'rgba(90,70,50,.7)'; ctx.lineWidth = 0.8;
+  for (const s of [-1, 1]) { ctx.save(); ctx.rotate(s * (2.6 + a)); ctx.beginPath(); ctx.ellipse(L * 0.55, 0, L * 0.6, L * 0.2, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  ctx.restore();
+}
 function beeSkin(b) {
   if (b.caste === 'soldado' || b.spec === 'soldado') return 'soldado';
+  if (isBug() && b.caste === 'princesa') return 'reina';
+  if (isBug() && b.caste === 'zangano') return 'recolectora';
   if (b.caste !== 'obrera') return null;
   const r = b.role || roleOf(b);
   return r === 'excavadora' ? 'constructora' : SKIN_ROLES.includes(r) ? r : b.spec && SKIN_ROLES.includes(b.spec) ? b.spec : 'cuidadora';
@@ -2278,10 +2300,12 @@ function render(realDt) {
   drawRooms();
   // abejas dentro
   for (const b of S.bees) if (b.state === 'in' || b.state === 'sale' || b.state === 'entra') drawBee(b.x, b.y, b.angle, b.caste === 'obrera' ? (b.spec === 'soldado' ? 'soldado' : 'obrera') : b.caste, false, b.task === 'sacar' ? {t: 'astilla'} : b.carry, 1.15, b.id, beeMoving(b), beeSkin(b), beeRowIn(b));
+  for (const b of S.bees) if (b.state === 'in' && (b.caste === 'zangano' || b.caste === 'princesa') && isBug()) drawWings(b, false);
   if (S.king) drawBee(S.king.x, S.king.y, S.king.angle, 'reina', false, null, 1.1, 9, beeMoving(S.king), 'rey', beeMoving(S.king) ? ROW.caminar : ROW.quieta);
   drawBee(S.queen.x, S.queen.y, S.queen.angle, 'reina', false, null, 1.3, 7, beeMoving(S.queen), 'reina', beeMoving(S.queen) ? ROW.caminar : S.queen.target && dist(S.queen, S.queen.target) < 12 ? ROW.trabajar : ROW.quieta);
   drawQueenHalo();
   // corteza sobre el túnel para que las abejas “entren”
+  for (const b of S.bees) if (b.state === 'nupcial') { drawBee(b.x, b.y, b.angle, b.caste, b.fly === 2, null, 1.15, b.id, true, beeSkin(b), ROW.caminar); if (isBug()) drawWings(b, true); }
   for (const b of S.bees) if (b.state === 'tunel') drawBee(b.x, b.y, b.angle, 'obrera', false, b.carry, 0.9, b.id, true, beeSkin(b), ROW.caminar);
   // exterior
   // las que vuelan cerca de la colmena se ven saliendo/entrando por el prado
@@ -2306,6 +2330,8 @@ function renderTools() {
   const box = $('tools'); box.innerHTML = '';
   for (const t of TOOLS) {
     if (t.id === 'observar') continue;
+    // en hormigas y termitas el Almacén guarda todo, y machos y princesas salen de las cartas de la reina
+    if (isBug() && (t.id === 'polen' || t.id === 'zangano' || t.id === 'real')) continue;
     const d = document.createElement('div');
     const locked = t.lock && !S.unlocked[t.lock];
     d.className = 'tool' + (S.tool === t.id ? ' on' : '') + (locked ? ' locked' : '');
@@ -2423,7 +2449,11 @@ function updateHUD() {
   if (C.asalto) show.push(['⚔️', C.asalto]);
   $('beeRow').innerHTML = show.map(([i, n]) => `<span>${i} <b>${n}</b></span>`).join('');
   // objetivo actual
-  if (S.level) { const en = S.enemies || []; $('goal').textContent = `🎯 Mundo ${S.level.w} · Destruye enemigos (${en.filter(e => e.dead).length}/${en.length})`; }
+  if (S.level && S.final) {
+    const st = finalSteps().find(x => x.c < x.g);
+    $('goal').textContent = S.final.launched ? '🪽 ¡Vuelo nupcial en marcha!' : st ? `🪽 Misión final: ${st.t} (${Math.min(st.c, st.g)}/${st.g})` : '🪽 ¡Todo listo! Toca aquí para lanzar el vuelo';
+    $('goal').classList.toggle('ready', !!finalReady());
+  } else if (S.level) { const en = S.enemies || []; $('goal').textContent = `🎯 Mundo ${S.level.w} · Destruye enemigos (${en.filter(e => e.dead).length}/${en.length})`; $('goal').classList.remove('ready'); }
   if ($('raidModal').style.display === 'flex') renderRaid();
   // reina
   const qEmpty = !S.queue.length && !S.ready.length;
@@ -2443,7 +2473,9 @@ function updateHUD() {
   if ($('almModal').style.display === 'flex') {
     const pend = MISSIONS.filter(m => !S.missionsDone.has(m.id)).slice(0, 4);
     const done = MISSIONS.filter(m => S.missionsDone.has(m.id));
-    $('missions').innerHTML = T(pend.map(m => { const [c, g] = MPROG[m.id](S); return `<div class="mis">${m.t} <b style="float:right">${Math.min(c, g)}/${g}</b><small>${m.h} · ${m.r}</small><div class="mp"><i style="width:${clamp(c / g, 0, 1) * 100}%"></i></div></div>`; }).join('') + done.map(m => `<div class="mis done">${m.t}</div>`).join(''));
+    const fin = S.final && !S.final.launched ? `<div class="mis" style="border-color:#e8a62a"><b>🪽 Misión final: ${S.level.e === 'abeja' ? 'el enjambre' : 'el vuelo nupcial'}</b><small>Al lanzarlo fundas tu colonia del mundo siguiente.</small></div>` + finalSteps().map(m => `<div class="mis${m.c >= m.g ? ' done' : ''}">${m.t} <b style="float:right">${Math.min(m.c, m.g)}/${m.g}</b><small>${m.h}</small><div class="mp"><i style="width:${clamp(m.c / m.g, 0, 1) * 100}%"></i></div></div>`).join('') + (finalReady() ? '<button class="btn" style="width:100%;margin:6px 0" onclick="launchFlight();$(\'almModal\').style.display=\'none\'">🪽 Lanzar el vuelo</button>' : '') : '';
+    const stx = h => isBug() ? h.replace(/(Melaza o Semillas|Madera o Hongos)/g, 'Almacén').replace(/cámaras de (melaza|madera)/g, 'un Almacén') : h;
+    $('missions').innerHTML = fin + stx(T(pend.map(m => { const [c, g] = MPROG[m.id](S); return `<div class="mis">${m.t} <b style="float:right">${Math.min(c, g)}/${g}</b><small>${m.h} · ${m.r}</small><div class="mp"><i style="width:${clamp(c / g, 0, 1) * 100}%"></i></div></div>`; }).join('') + done.map(m => `<div class="mis done">${m.t}</div>`).join('')));
   }
   // modo construir
   if (S.building) {
@@ -2615,7 +2647,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 $('queenBtn').onclick = () => openModal('prodModal');
 $('colBtn').onclick = () => openModal('colModal');
 $('almBtn').onclick = () => openModal('almModal');
-$('goal').onclick = () => openModal('almModal');
+$('goal').onclick = () => S.final && !S.final.launched ? (finalReady() ? launchFlight() : openModal('almModal')) : openModal('almModal');
 $('buildBtn').onclick = () => setBuilding(!S.building);
 $('doneBtn').onclick = () => setBuilding(false);
 window.addEventListener('keydown', e => {
@@ -2656,7 +2688,7 @@ function qGroups(q = S.queue) {
 }
 function queueCard(id, silent) {
   const C = CARDS[id];
-  if (C.lock && !S.unlocked[C.lock]) { if (!silent) warn('🔒 Carta bloqueada. Se gana con la misión “Llega a 40 abejas adultas”.'); return false; }
+  if (C.lock && !S.unlocked[C.lock]) { if (!silent) warn(C.lock === 'vuelo' ? '🔒 Se desbloquea en la misión final: el vuelo nupcial (cuando derrotes a los enemigos).' : '🔒 Carta bloqueada. Se gana con la misión “Llega a 40 abejas adultas”.'); return false; }
   const g = qGroups(), last = g[g.length - 1];
   const stacks = last && last.id === id && last.n < QMAX;
   if (!stacks && g.length >= S.slots) { if (!silent) warn(last && last.id === id ? `Máximo ${QMAX} iguales por espacio y la fila está llena.` : 'La fila está llena. Gana más espacios con misiones.'); return false; }
@@ -2701,7 +2733,7 @@ function renderProd() {
   $('readyRow').innerHTML = `🥚 Listas para poner: <b style="color:var(--texto)">${S.ready.length}</b> · celdas de cría libres: <b style="color:${freeCells ? 'var(--texto)' : '#ff9a8a'}">${freeCells}</b>` + (freeCells ? '' : '<br><span style="color:#ff9a8a">Construye más 🥚 Cría (🔨 Construir)</span>');
 }
 // Ilustraciones de las cartas (img/cartas/*.webp). Si una imagen falta, se ve el emoji.
-const cardArt = id => `<img class="art" src="img/cartas/${CARDS[id].dir || ''}${id}.webp" alt="${CARDS[id].n}" onerror="this.outerHTML='<div class=&quot;ci&quot;>${CARDS[id].i}</div>'">`;
+const cardArt = id => `<img class="art" src="img/cartas/${CARDS[id].dir || ''}${CARDS[id].img || id}.webp" alt="${CARDS[id].n}" onerror="this.outerHTML='<div class=&quot;ci&quot;>${CARDS[id].i}</div>'">`;
 function renderCards() {
   $('cards').innerHTML = Object.entries(CARDS).map(([id, C]) => {
     const locked = C.lock && !S.unlocked[C.lock];
@@ -2814,7 +2846,7 @@ function enemyStep(dt, C) {
       }
     }
   }
-  if (!S.won && S.enemies.length && S.enemies.every(e => e.dead)) winLevel();
+  if (!S.won && !S.final && S.enemies.length && S.enemies.every(e => e.dead)) startFinal();
 }
 function destroyEnemy(e) {
   e.dead = true; e.hp = 0; e.def = 0;
@@ -2932,16 +2964,50 @@ function drawEnemy(e, now) {
   ctx.strokeText(enemyName(e) + (e.dead ? ' · destruida' : ''), e.x, ly); ctx.fillText(enemyName(e) + (e.dead ? ' · destruida' : ''), e.x, ly);
   ctx.restore();
 }
+// ----- misión final: vuelo nupcial (enjambre en abejas). Al cumplirla se funda la colonia del nivel siguiente -----
+const FINAL_FOOD = 15;
+function startFinal() {
+  S.final = {day: S.day, launched: false};
+  S.unlocked.vuelo = true; renderCards();
+  const nup = S.level.e === 'abeja' ? 'el enjambre' : 'el vuelo nupcial';
+  toast(`🏆 ¡Derrotaste a los enemigos! Misión final: ${nup}. Toca a la reina y cría 2 ${plu('zangano')} y 1 ${CARDS.princesa.n.toLowerCase()}.`, 'good');
+  log(`Misión final: ${nup}. Cría 2 ${plu('zangano')} y 1 ${CARDS.princesa.n.toLowerCase()}, junta comida y lanza el vuelo para fundar tu próxima colonia.`, 'good');
+}
+function finalSteps() {
+  const c = counts();
+  return [
+    {t: `Cría 2 ${plu('zangano')}`, h: 'Toca a la reina y elige su carta', c: c.zangano, g: 2},
+    {t: `Cría 1 ${CARDS.princesa.n.toLowerCase()}`, h: 'Toca a la reina y elige su carta', c: c.princesa, g: 1},
+    {t: `Junta ${FINAL_FOOD} ${RN('miel')} para el viaje`, h: 'La comida que se llevan para fundar', c: Math.floor(S.res.miel), g: FINAL_FOOD},
+  ];
+}
+const finalReady = () => S.final && !S.final.launched && finalSteps().every(x => x.c >= x.g);
+function launchFlight() {
+  if (!finalReady()) { const st = finalSteps().find(x => x.c < x.g); toast(`🪽 Falta: ${st.t} (${Math.min(st.c, st.g)}/${st.g}).`, 'info'); return; }
+  S.final.launched = true; S.res.miel -= FINAL_FOOD;
+  const males = S.bees.filter(b => b.caste === 'zangano').slice(0, 2), pr = S.bees.find(b => b.caste === 'princesa');
+  S.final.flyers = [pr, ...males];
+  for (const b of S.final.flyers) { b.state = 'nupcial'; b.fly = 0; b.raid = null; b.job = null; b.task = null; }
+  setSpeed(1);
+  toast(S.level.e === 'abeja' ? '🪽 ¡Sale el enjambre! La princesa y los zánganos vuelan a fundar una colmena nueva.' : `🪽 ¡Vuelo nupcial! La ${CARDS.princesa.n.toLowerCase()} y los ${plu('zangano')} salen volando.`, 'good');
+}
+function nupcialStep(b, dt) {
+  if (b.fly === 0) { if (navMove(b, ENT_IN.x, ENT_IN.y, 160, dt, true)) b.fly = 1; }
+  else if (b.fly === 1) { if (moveTo(b, ENT_OUT.x, ENT_OUT.y, 200, dt)) { b.fly = 2; b.vx = rnd(-1, 1); } }
+  else { b.x += b.vx * 60 * dt * 4; b.y -= 260 * dt * 4; b.angle = -Math.PI / 2 + b.vx * 0.4; if (b.y < -60) { S.bees.splice(S.bees.indexOf(b), 1); if (!S.bees.some(x => x.state === 'nupcial')) winLevel(); } }
+}
 function starsFor(days, par) { return days <= par ? 3 : days <= par * 1.6 ? 2 : 1; }
 function winLevel() {
   S.won = true; setSpeed(0);
-  const L = S.level, days = Math.ceil(S.day - (L.startDay || 0)), st = starsFor(days, L.par);
+  const L = S.level, days = Math.ceil((S.final ? S.final.day : S.day) - (L.startDay || 0)), st = starsFor(days, L.par);
   const prev = PROG.stars[L.id] || 0; PROG.stars[L.id] = Math.max(prev, st); saveProg();
   const next = LEVELS.find(x => x.e === L.e && x.w === L.w + 1 && !x.soon);
   $('winText').innerHTML = `<div class="stars">${'★'.repeat(st)}<span>${'★'.repeat(3 - st)}</span></div>
     <p>Destruiste a todos los enemigos de <b>${L.n}</b> en <b>${days} días</b>.</p>
+    ${S.final ? `<p>🪽 ${L.e === 'abeja' ? 'El enjambre partió' : `La ${CARDS.princesa.n.toLowerCase()} y los ${plu('zangano')} hicieron el vuelo nupcial`}${next ? ` y fundaron ${L.e === 'abeja' ? 'una colmena nueva' : L.e === 'hormiga' ? 'un hormiguero nuevo' : 'un termitero nuevo'}: <b>el del mundo ${next.w}</b>.` : '.'}</p>` : ''}
     <p style="color:var(--suave);font-size:13px">3 estrellas: ${L.par} días o menos · 2 estrellas: ${Math.floor(L.par * 1.6)} días o menos.</p>`;
   $('winNext').style.display = next ? '' : 'none';
+  $('winNext').textContent = S.final ? `Ir ${L.e === 'abeja' ? 'a la colmena nueva' : L.e === 'hormiga' ? 'al hormiguero nuevo' : 'al termitero nuevo'} ▶` : 'Siguiente nivel ▶';
   $('winNext').onclick = () => { $('win').style.display = 'none'; startLevel(next.id); };
   if (!next) $('winText').innerHTML += `<p><b>¡Completaste los 5 mundos con las ${EMPIRES.find(x => x.id === L.e).n.toLowerCase()}! 👑</b></p>`;
   $('win').style.display = 'flex';
@@ -3048,6 +3114,8 @@ const SPECIES = {
       exploradora: {n: 'Exploradora', i: '🧭', d: 'Abre camino y deja un rastro de olor que siguen las recolectoras.'},
       guerrera: {pl: 'soldados', n: 'Soldado', i: '🛡️', d: 'Cabeza grande y mandíbulas fuertes. Defiende la entrada y ataca. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'grandes soldados', n: 'Gran soldado', i: '⚔️', d: 'Soldado mayor, enorme y resistente. Fuerza 5.'},
+      zangano: {pl: 'machos alados', n: 'Macho alado', i: '♂️', d: 'Macho con alas. No trabaja ni pelea: solo sirve para el vuelo nupcial.'},
+      princesa: {pl: 'princesas aladas', n: 'Princesa alada', i: '👸', img: 'reina', d: 'Futura reina con alas. En el vuelo nupcial funda tu próximo hormiguero.'},
     },
     enemies: {rival: {n: 'Hormiguero rival', d: 'Hormigas negras de otra colonia. Mandan saqueadoras a robar tu comida si tu entrada está mal defendida.', img: 'hormiga-rival'},
       avispero: {n: 'Nido de arañas', d: 'Mientras siga en pie, las arañas vienen a cazar a tus hormigas.', img: 'hormiga-avispero'}},
@@ -3061,6 +3129,8 @@ const SPECIES = {
       exploradora: {n: 'Rastreadora', i: '🧭', d: 'Las termitas son casi ciegas: abren túneles y avisan con olor dónde hay comida.'},
       guerrera: {pl: 'soldados nasuto', n: 'Soldado nasuto', i: '💦', d: 'Dispara un pegamento pegajoso por la nariz. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'soldados mandíbula', n: 'Soldado mandíbula', i: '⚔️', d: 'Cabeza naranja gigante con mandíbulas como tijeras. Fuerza 5.'},
+      zangano: {pl: 'reyes alados', n: 'Rey alado', i: '🤴', d: 'Termita macho con alas. En el vuelo nupcial busca a una reina alada.'},
+      princesa: {pl: 'reinas aladas', n: 'Reina alada', i: '👸', img: 'reina', d: 'Futura reina con alas. Con su rey funda tu próximo termitero.'},
     },
     enemies: {rival: {n: 'Hormigas cazadoras', d: 'Hormigas que asaltan termiteros. Mandan saqueadoras si tu entrada está mal defendida.', img: 'termita-rival'},
       avispero: {n: 'Oso hormiguero', d: 'Mientras siga cerca, vuelve a meter la lengua en tu termitero.', img: 'termita-avispero'}},
@@ -3069,19 +3139,19 @@ const SPECIES = {
 };
 const SP = () => SPECIES[S && S.level ? S.level.e : 'abeja'];
 const BASE = {cards: {}, enemies: {}, roles: {}, wood: WOOD.slice()};
-for (const k in CARDS) BASE.cards[k] = {n: CARDS[k].n, i: CARDS[k].i, d: CARDS[k].d, pl: CARDS[k].n.toLowerCase() + 's'};
+for (const k in CARDS) BASE.cards[k] = {n: CARDS[k].n, i: CARDS[k].i, d: CARDS[k].d, pl: CARDS[k].n.toLowerCase() + 's', img: null};
 const plu = k => CARDS[k].pl || CARDS[k].n.toLowerCase() + 's';
 for (const k in ENEMY_INFO) BASE.enemies[k] = {n: ENEMY_INFO[k].n, d: ENEMY_INFO[k].d, i: ENEMY_INFO[k].i};
 for (const k in ROLE_INFO) BASE.roles[k] = {n: ROLE_INFO[k].n, i: ROLE_INFO[k].i};
 function applySpecies(e) {
   const sp = SPECIES[e];
-  for (const k in CARDS) { Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora'); }
+  for (const k in CARDS) { Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora') && !((k === 'zangano' || k === 'princesa') && !CARDS[k].img); }
   for (const k in ENEMY_INFO) { Object.assign(ENEMY_INFO[k], BASE.enemies[k], sp.enemies[k] || {}); if (e === 'abeja') delete ENEMY_INFO[k].img; }
   for (const k in ROLE_INFO) {
     Object.assign(ROLE_INFO[k], BASE.roles[k]);
     if (sp.cards[k]) { ROLE_INFO[k].n = (sp.cards[k].pl || sp.cards[k].n.toLowerCase() + 's').replace(/^./, c => c.toUpperCase()); ROLE_INFO[k].i = sp.cards[k].i; ROLE_INFO[k].d = sp.cards[k].d; }
   }
-  Object.assign(ROOM_NAMES, ROOM_BASE, e === 'hormiga' ? {miel: 'Despensa de melaza', polen: 'Granero de semillas', real: 'Cámara de la reina'} : e === 'termita' ? {miel: 'Almacén de madera', polen: 'Jardín de hongos', real: 'Cámara real'} : {real: 'Cámara real'});
+  Object.assign(ROOM_NAMES, ROOM_BASE, e === 'hormiga' ? {miel: 'Almacén', polen: 'Almacén', real: 'Cámara de la reina'} : e === 'termita' ? {miel: 'Almacén', polen: 'Almacén', real: 'Cámara real'} : {real: 'Cámara real'});
   for (const k of ['miel', 'nectar', 'polen', 'cera']) { const r = RES_INFO[e][k]; $('ri_' + k).textContent = r[0]; $('chip_' + k).title = r[2]; }
   $('cCeraN').textContent = RES_INFO[e].cera[1];
   $('colBtn').querySelector('.bi').textContent = EMPIRES.find(x => x.id === e).i;
