@@ -37,7 +37,21 @@ function home(g, rnd, sp, r, h) {
 }
 function eggs(g, list) { for (const [x, y] of list) { el(g, x + 1, y + 2, 6, 3.4, '#0004'); el(g, x, y, 5.2, 6.6, '#d9cba8'); el(g, x - 0.8, y - 0.8, 4.2, 5.4, '#fdf6e0'); } }
 function patch(g, r) { const q = g.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.3); q.addColorStop(0, 'rgba(96,68,38,.95)'); q.addColorStop(0.75, 'rgba(96,68,38,.75)'); q.addColorStop(1, 'rgba(96,68,38,0)'); g.save(); g.scale(1, 0.5); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r * 1.3, 0, 7); g.fill(); g.restore(); }
+// imágenes de Efrain: ancho en el mapa y qué parte del ancho queda bajo el centro de la base
+const FOTO = {nido: [150, 0.26], guarderia: [104, 0.25], almacen: [88, 0.26], torre: [50, 0.3], cultivo: [94, 0]}, own = {};
+function photo(sp, bk) {
+  const key = sp + '-' + bk; let a = own[key];
+  if (a === undefined) { if (!FOTO[bk] || !['abeja', 'hormiga', 'termita'].includes(sp)) return own[key] = null; a = own[key] = {im: new Image()}; a.im.src = `img/pvp/${key}.webp`; }
+  if (!a || !a.im.complete || !a.im.naturalWidth) return null;
+  if (!a.w) { const [w, q] = FOTO[bk]; a.w = w; a.h = w * a.im.naturalHeight / a.im.naturalWidth; a.ox = w / 2; a.oy = q ? a.h - w * q : a.h * 0.54; a.photo = 1; }
+  return a;
+}
+const REC = {}; for (const n of ['tronco', 'hongos', 'arbusto', 'piedra']) { REC[n] = new Image(); REC[n].src = `img/recursos/${n}.webp`; }
 function build(sp, bk) {
+  const own1 = photo(sp, bk); if (own1) return own1;
+  if (bk === 'criadero') { if (!Object.values(REC).every(m => m.complete && m.naturalWidth)) sp = 'espera'; else return paint('criadero', 240, 240, 178, g => { // un tronco hueco con hongos y huevos
+    patch(g, 50); el(g, 6, 6, 56, 22, '#0005'); const im = (n, x, y, w) => g.drawImage(REC[n], x - w / 2, y - w, w, w);
+    im('arbusto', -34, 0, 50); im('piedra', 40, -2, 40); im('tronco', 0, 34, 126); im('hongos', -38, 24, 34); im('hongos', 30, 30, 28); eggs(g, [[-14, 20], [-4, 24], [7, 22], [16, 17]]); }); }
   return paint(sp + '-' + bk, 240, 240, 178, (g, rnd) => {
     if (bk === 'nido') { patch(g, 62); el(g, 8, 6, 60, 24, '#0005'); home(g, rnd, sp, 62, 92); grass(g, rnd, 62, 9); }
     else if (bk === 'guarderia') { patch(g, 42); el(g, 5, 4, 38, 16, '#0005'); home(g, rnd, sp, 38, 50); eggs(g, [[-30, 12], [-20, 17], [-9, 20], [24, 15], [33, 9]]); g.strokeStyle = '#6a4826'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { const a = 0.15 + i * 0.47, x = Math.cos(a) * 44, y = Math.sin(a) * 22; g.beginPath(); g.moveTo(x, y + 3); g.lineTo(x + 1, y - 9); g.stroke(); } g.lineWidth = 2; g.beginPath(); g.ellipse(0, -5, 44, 22, 0, 0.15, 2.97); g.stroke(); }
@@ -65,5 +79,5 @@ function tree(v) {
   });
 }
 const draw = (c, a, x, y, s) => c.drawImage(a.im, x - a.ox * s, y - a.oy * s, a.w * s, a.h * s);
-root.Arte = {build, tree, draw, HB: {nido: 92, guarderia: 52, almacen: 50, cultivo: 12, torre: 88}};
+root.Arte = {build, tree, draw, HB: {nido: 104, guarderia: 58, almacen: 64, cultivo: 16, torre: 104, criadero: 56}};
 })(self);

@@ -2,7 +2,7 @@
 //  PVP: pantallas, sala, dibujo y controles. Las reglas están en sim.js y la conexión en red.js
 // ======================================================================
 'use strict';
-const VER = 3; // súbelo si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar juntas
+const VER = 4; // súbelo si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar juntas
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -17,6 +17,7 @@ const EMPS = {
 const LOOK = {
   abeja: {obrera: ['Recolectora', 'recolectora', 34, 'recolectora'], constructora: ['Constructora', 'constructora', 34, 'constructora'], exploradora: ['Exploradora', 'exploradora', 34, 'exploradora'], guerrera: ['Guerrera', 'guerrera', 40, 'guerrera'], tiradora: ['Lanzapropóleo', 'cuidadora', 36, 'cuidadora'], soldado: ['Soldado', 'soldado', 54, 'soldado'], reina: 'reina'},
   hormiga: {obrera: ['Recolectora', 'hormiga/recolectora', 34, 'hormiga/recolectora'], constructora: ['Constructora', 'hormiga/constructora', 34, 'hormiga/constructora'], exploradora: ['Exploradora', 'hormiga/exploradora', 34, 'hormiga/exploradora'], guerrera: ['Soldado', 'hormiga/soldado', 40, 'hormiga/guerrera'], tiradora: ['Lanzaácido', 'hormiga/rival', 37, '../enemigos/hormiga-rival'], soldado: ['Gran soldado', 'hormiga/soldado', 56, 'hormiga/soldado'], reina: 'hormiga/reina'},
+  especial: Object.fromEntries(Object.entries({ciempies: ['Ciempiés', 50], mantis: ['Mantis', 50], saltamontes: ['Saltamontes', 48], bombardero: ['Bombardero', 46], rinoceronte: ['Rinoceronte', 66], mariquita: ['Mariquita', 38], pelotero: ['Pelotero', 46], libelula: ['Libélula', 48], luciernaga: ['Luciérnaga', 40]}).map(([k, [n, z]]) => [k, [n, 'especial/' + k, z, 'especial/' + k]])),
   avispa: {guerrera: ['Avispa', 'avispon', 38, 'avispa'], soldado: ['Avispón', 'avispon', 56, 'avispa']},
   arana: {guerrera: ['Araña', 'hormiga/atacante', 40, 'arana'], soldado: ['Tarántula', 'hormiga/atacante', 60, 'arana']},
   termita: {obrera: ['Recolectora', 'termita/recolectora', 34, 'termita/recolectora'], constructora: ['Constructora', 'termita/constructora', 34, 'termita/constructora'], exploradora: ['Exploradora', 'termita/cuidadora', 34, 'termita/cuidadora'], guerrera: ['Mandíbula', 'termita/soldado', 40, 'termita/soldado'], tiradora: ['Nasuto', 'termita/guerrera', 38, 'termita/guerrera'], soldado: ['Gran mandíbula', 'termita/soldado', 56, 'termita/soldado'], reina: 'termita/reina'},
@@ -25,20 +26,24 @@ const KIND = { // qué insecto cría cada guardería
   abeja: ['Abejas', 'Vuelan y son rápidas'], hormiga: ['Hormigas', 'Cuestan menos'], termita: ['Termitas', 'Aguantan mucho'], avispa: ['Avispas', 'Vuelan, muy rápidas y pegan fuerte'], arana: ['Arañas', 'Lentas, caras y durísimas'],
 };
 const kindArt = sp => `img/cartas/${sp === 'abeja' ? 'guerrera' : sp === 'avispa' || sp === 'arana' ? sp : sp + '/guerrera'}.webp`;
-const UINFO = {obrera: 'Recolecta lo que le pidas: comida, árboles o agua.', constructora: 'Construye y repara lo que le pidas.', exploradora: 'Va a donde la mandes. Muy rápida y ve lejos. Buena contra recolectoras.', guerrera: 'Pelea de cerca. Fuerte contra tiradoras.', tiradora: 'Dispara de lejos. Fuerte contra soldados.', soldado: 'Enorme. Aplasta guerreras y edificios.'};
+const ROLE = {ciempies: 'Veloz', mantis: 'Mucho daño', saltamontes: 'Salta muros', bombardero: 'Explota en área', rinoceronte: 'Rompe edificios', mariquita: 'Cura', pelotero: 'Carga mucho', libelula: 'Explora volando', luciernaga: 'Ilumina la niebla'};
+const UINFO = {ciempies: 'Muy veloz. Persigue recolectoras y constructoras.', mantis: 'Golpes enormes, pero aguanta poco.', saltamontes: 'Salta por encima de edificios y piedras. Fuerte contra las que disparan.', bombardero: 'Lanza un chorro hirviendo que daña a todo el grupo.', rinoceronte: 'El tanque: lento y durísimo. Derriba edificios y torres.', mariquita: 'No pelea. Cura a los heridos que tenga cerca.', pelotero: 'Recolecta como una recolectora, pero carga 30 por viaje.', libelula: 'La exploradora más rápida, y vuela.', luciernaga: 'Vuela y despeja mucha niebla a su alrededor.', obrera: 'Recolecta lo que le pidas: comida, árboles o agua.', constructora: 'Construye y repara lo que le pidas.', exploradora: 'Va a donde la mandes. Muy rápida y ve lejos. Buena contra recolectoras.', guerrera: 'Pelea de cerca. Fuerte contra tiradoras.', tiradora: 'Dispara de lejos. Fuerte contra soldados.', soldado: 'Enorme. Aplasta guerreras y edificios.'};
 const BINFO = {
   nido: ['Nido', '👑', 'Aquí vive la reina. Si cae, pierdes.'], guarderia: ['Guardería', '🥚', 'Cría guerreras y da +8 de población.'], almacen: ['Almacén', '📦', 'Las recolectoras descargan aquí. Ponlo cerca de los árboles o la comida.'],
+  criadero: ['Criadero', '🪲', 'Cría insectos especiales: rinocerontes, mantis, ciempiés y más.'],
   cultivo: ['Cultivo', '🍄', 'Comida sin fin para 3 recolectoras.'], torre: ['Torre', '🗼', 'Dispara a los enemigos que se acercan.'],
 };
-const NODE_ART = [['manzana', 'semillas', 'girasol', 'trebol'], [], ['charco', 'charco']];
-const NODE_NAME = [['Manzana', 'Semillas', 'Girasol', 'Trébol'], ['Árbol', 'Árbol', 'Árbol'], ['Charco de agua', 'Laguna']];
+const NODE_ART = [['manzana', 'semillas', 'girasol', 'trebol', 'lavanda'], [], ['charco', 'charco']];
+const NODE_NAME = [['Manzana', 'Semillas', 'Girasol', 'Trébol', 'Lavanda'], ['Árbol', 'Árbol', 'Árbol'], ['Charco de agua', 'Laguna']];
 const MAPS = {hormiga: 'Tierra', abeja: 'Prado', termita: 'Sabana'};
 
 // ----- imágenes -----
 const IM = {};
 function img(src) { let m = IM[src]; if (!m) { m = IM[src] = new Image(); m.src = src; } return m; }
 const ready = m => m.complete && m.naturalWidth > 0;
-const cardImg = (sp, k) => `img/cartas/${LOOK[sp][k][3]}.webp`;
+const lookOf = (sp, k) => LOOK.especial[k] || LOOK[sp][k];
+const cardImg = (sp, k) => `img/cartas/${lookOf(sp, k)[3]}.webp`;
+const buildImg = (sp, k) => k === 'criadero' ? 'img/cartas/especial/rinoceronte.webp' : `img/pvp/${sp}-${k}.webp`;
 
 // ----- datos guardados -----
 const store = {get(k) { try { return JSON.parse(localStorage.getItem('colonias.pvp.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('colonias.pvp.' + k, JSON.stringify(v)); } catch (e) {} }};
@@ -275,7 +280,8 @@ function beginGame(S, me) {
   const n = G.fc = Math.ceil(S.W / CELL); G.seen = new Uint8Array(n * n); G.vis = new Uint8Array(n * n); G.fogA = new Float32Array(n * n).fill(1);
   G.fog = document.createElement('canvas'); G.fog.width = G.fog.height = n;
   G.cam = {x: S.P[me].bx, y: S.P[me].by, s: clamp(VW / 430, 0.9, 1.25)};
-  for (const sp of new Set(S.P.map(p => p.sp))) { for (const k in LOOK[sp]) img(`img/sprites/${k === 'reina' ? LOOK[sp].reina : LOOK[sp][k][1]}.webp`); } for (const n of ['avispon', 'hormiga/atacante']) img(`img/sprites/${n}.webp`); for (const l of NODE_ART) for (const n of l) img(`img/recursos/${n}.webp`);
+  for (const sp of ['abeja', 'hormiga', 'termita']) for (const k in Sim.BUILDS) Arte.build(sp, k);
+  for (const sp of new Set(S.P.map(p => p.sp))) { for (const k in LOOK[sp]) img(`img/sprites/${k === 'reina' ? LOOK[sp].reina : LOOK[sp][k][1]}.webp`); } for (const n of ['avispon', 'hormiga/atacante', ...Object.values(LOOK.especial).map(l => l[1])]) img(`img/sprites/${n}.webp`); for (const l of NODE_ART) for (const n of l) img(`img/recursos/${n}.webp`);
   closeModals(); $('toasts').innerHTML = ''; show('game'); resize(); updateFog(); keepAwake();
   toast('Tienes 3 recolectoras. Tócalas y mándalas por comida 🍎 o a los árboles 🪵', 'good');
 }
@@ -309,9 +315,10 @@ function onEvent(e) {
     case 'shot': if (visible(e) || visible({x: e.x2, y: e.y2})) G.fx.push({t: 'shot', x: e.x, y: e.y, x2: e.x2, y2: e.y2, c: {abeja: '#c8641e', hormiga: '#b8f04a', termita: '#f4e6c0'}[e.sp] || '#e8e0ff', a: T}); break;
     case 'hit': if (on && G.fx.length < 250) G.fx.push({t: 'hit', x: e.x + Math.random() * 14 - 7, y: e.y + Math.random() * 14 - 7, a: T});
       if (e.o === G.me && T - G.alarm > 9) { const p = toScreen(e.x, e.y); if (p.x < 0 || p.y < 0 || p.x > VW || p.y > VH) { G.alarm = T; toast(e.b ? '⚠️ ¡Atacan tus edificios!' : '⚠️ ¡Te atacan!', 'bad'); G.pings.push({x: e.x, y: e.y, a: T}); if (navigator.vibrate) navigator.vibrate(80); } } break;
+    case 'heal': if (on) G.fx.push({t: 'heal', x: e.x, y: e.y, a: T}); break;
     case 'die': if (on) G.fx.push({t: 'die', x: e.x, y: e.y, b: e.b, k: e.k, sp: e.sp, a: T, r: Math.random() * 6}); G.hd.delete(e.id); break;
-    case 'built': if (e.o === G.me) toast(`${BINFO[e.k][0]} lista ✓`.replace('Almacén lista', 'Almacén listo').replace('Cultivo lista', 'Cultivo listo'), 'good'); break;
-    case 'age': toast(e.o === G.me ? `🎉 ¡Llegaste a la Edad ${'I'.repeat(e.a)}! ${e.a === 2 ? 'Ya puedes criar tiradoras, levantar torres y hacer guarderías de avispas.' : 'Ya puedes criar soldados gigantes y tus ataques pegan 25% más.'}` : `${S.P[e.o].name} llegó a la Edad ${'I'.repeat(e.a)}`, e.o === G.me ? 'good' : ''); break;
+    case 'built': if (e.o === G.me) toast(`${BINFO[e.k][0]} lista ✓`.replace('Almacén lista', 'Almacén listo').replace('Cultivo lista', 'Cultivo listo').replace('Criadero lista', 'Criadero listo'), 'good'); break;
+    case 'age': toast(e.o === G.me ? `🎉 ¡Llegaste a la Edad ${'I'.repeat(e.a)}! ${e.a === 2 ? 'Ya puedes criar tiradoras, levantar torres, hacer guarderías de avispas y un criadero de insectos especiales.' : 'Ya puedes criar soldados gigantes, arañas y rinocerontes, y tus ataques pegan 25% más.'}` : `${S.P[e.o].name} llegó a la Edad ${'I'.repeat(e.a)}`, e.o === G.me ? 'good' : ''); break;
     case 'fall': toast(e.o === G.me ? '💀 Cayó tu reina' : `👑 Cayó la colonia de ${S.P[e.o].name}`, e.o === G.me ? 'bad' : 'good'); break;
     case 'no': if (e.o === G.me) toast('No se pudo construir ahí', 'bad'); break;
   }
@@ -339,7 +346,7 @@ const ring = (x, y, r) => { ctx.beginPath(); ctx.ellipse(x, y, r, r / 2, 0, 0, 7
 // desde aquí x,y son puntos de pantalla ya divididos por el zoom
 function flag(x, y, c, id) { ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 32); ctx.stroke(); const w = Math.sin(T * 4 + id) * 2; ctx.fillStyle = c; ctx.strokeStyle = '#0008'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - 32); ctx.quadraticCurveTo(x + 10, y - 35 + w, x + 22, y - 30 + w); ctx.lineTo(x + 22, y - 17 + w); ctx.quadraticCurveTo(x + 10, y - 22 + w, x, y - 18); ctx.closePath(); ctx.fill(); ctx.stroke(); }
 function drawBuild(b, x, y) {
-  const P = G.S.P[b.o], D = Sim.BUILDS[b.bk], r = D.r, col = COLORS[P.col][0], H = Arte.HB[b.bk], sel = G.bsel === b.id, sc = r / {nido: 50, guarderia: 34, almacen: 26, cultivo: 30, torre: 22}[b.bk] * 1.12;
+  const P = G.S.P[b.o], D = Sim.BUILDS[b.bk], r = D.r, col = COLORS[P.col][0], H = Arte.HB[b.bk], sel = G.bsel === b.id, sc = r / {nido: 50, guarderia: 34, almacen: 26, cultivo: 30, torre: 22, criadero: 38}[b.bk] * 1.12;
   ctx.lineWidth = sel ? 3 : 2.2; ctx.strokeStyle = b.ghost ? (b.ok ? '#8fff6a' : '#ff4a3a') : col; if (sel) { ctx.setLineDash([10, 6]); ctx.lineDashOffset = -T * 14; ctx.strokeStyle = '#fff'; } ring(x, y, r * 1.22); if (b.ghost) { ctx.fillStyle = b.ok ? '#8fff6a40' : '#ff4a3a50'; ctx.fill(); } ctx.stroke(); ctx.setLineDash([]);
   const A = Arte.build(b.sp || P.sp, b.bk), k = b.dn || b.ghost ? 1 : clamp(b.pr / D.time, 0, 1);
   ctx.save(); if (b.ghost) ctx.globalAlpha = 0.75;
@@ -347,7 +354,7 @@ function drawBuild(b, x, y) {
     ctx.globalAlpha = 0.28; Arte.draw(ctx, A, x, y, sc); ctx.globalAlpha = 1; ctx.save(); ctx.beginPath(); const top = y - H * sc * 1.15 * k; ctx.rect(x - 130, top + r * 0.3, 260, 300); ctx.clip(); Arte.draw(ctx, A, x, y, sc); ctx.restore();
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3; ctx.beginPath(); for (const q of [-0.9, 0.9]) { ctx.moveTo(x + r * q, y + 4); ctx.lineTo(x + r * q, y - H * 0.7); } ctx.moveTo(x - r, y - H * 0.35); ctx.lineTo(x + r, y - H * 0.35); ctx.stroke();
   } else Arte.draw(ctx, A, x, y, sc);
-  if (k === 1 && b.bk === 'torre') { const L = LOOK[P.sp].tiradora; sprite(L[1], x, y - 98, Math.PI / 2 + Math.sin(T * 0.5 + b.id), 0, 36, b.id); }
+  if (k === 1 && b.bk === 'torre' && !A.photo) { const L = LOOK[P.sp].tiradora; sprite(L[1], x, y - 98, Math.PI / 2 + Math.sin(T * 0.5 + b.id), 0, 36, b.id); }
   if (k === 1 && b.bk === 'nido') sprite(LOOK[P.sp].reina, x + r * 0.62, y + r * 0.42, Math.PI / 2, 0, P.sp === 'termita' ? 66 : 56, b.id);
   ctx.restore(); if (b.ghost) return;
   if (b.bk !== 'cultivo') flag(x - r * 0.95, y + r * 0.12, col, b.id);
@@ -356,17 +363,20 @@ function drawBuild(b, x, y) {
   if (!b.dn) bar(x, by, r * 1.6, k, '#ffcf5a'); else if (hp < 0.995 || sel) bar(x, by, r * 1.6, hp);
   if (b.bk === 'nido') label(P.name, x, y + r * 0.62 + 18);
 }
-function label(t, x, y) { ctx.font = '900 14px "Trebuchet MS",system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000b'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff4dc'; ctx.fillText(t, x, y); }
+const LB = [];
+function label(t, x, y) { LB.push([t, x, y]); } // los nombres van encima de todo
+function drawLabels() { for (const l of LB) putLabel(...l); LB.length = 0; }
+function putLabel(t, x, y) { ctx.font = '900 14px "Trebuchet MS",system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000b'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff4dc'; ctx.fillText(t, x, y); }
 function unitPos(u, al) { const p = G.prev && G.prev.get(u.id); return p ? [p[0] + (u.x - p[0]) * al, p[1] + (u.y - p[1]) * al] : [u.x, u.y]; }
 function drawUnit(u, x, y) {
   const S = G.S, L = LOOK[u.sp][u.k], r = Sim.UNITS[u.k].r, col = COLORS[S.P[u.o].col][0], h = G.hd.get(u.id) || {a: 0.8, m: 0}, sel = G.sel.has(u.id), a = scrAng(h.a);
-  const fly = Sim.EMP[u.sp].fly, up = fly ? 13 + Math.sin(T * 5 + u.id) * 2 : 0;
+  const fly = Sim.flies(u), up = fly ? 13 + Math.sin(T * 5 + u.id) * 2 : 0;
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ring(x + 1, y + 2, r * 1.3); ctx.fill();
   ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.fillStyle = col + '45'; ring(x, y, r * 1.45); ctx.fill(); ctx.stroke();
   if (sel) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ring(x, y, r * 1.45 + 4); ctx.stroke(); }
-  const row = u.od === 'attack' && !h.m ? ROW.atacar : fly ? ROW.volar : h.m ? ROW.caminar : u.od === 'gather' || u.od === 'build' ? ROW.trabajar : ROW.quieta;
+  const row = u.hl && S.t - u.hl < 12 ? ROW.trabajar : u.od === 'attack' && !h.m ? ROW.atacar : h.m && u.sp === 'especial' ? ROW.volar : fly ? ROW.volar : h.m ? ROW.caminar : u.od === 'gather' || u.od === 'build' ? ROW.trabajar : ROW.quieta;
   sprite(L[1], x, y - up, a, row, L[2] * BIG, u.id);
-  if (u.c > 0 && u.k === 'obrera') { ctx.fillStyle = ['#ff6a4a', '#9a6a34', '#6ac8ff'][u.ct]; ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 1.2; ctx.beginPath(); if (u.ct === 1) ctx.rect(x + Math.cos(a) * 13 - 7, y - up + Math.sin(a) * 10 - 3, 14, 5); else ctx.arc(x + Math.cos(a) * 13, y - up + Math.sin(a) * 10, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (u.c > 0 && Sim.isW(u.k)) { ctx.fillStyle = ['#ff6a4a', '#9a6a34', '#6ac8ff'][u.ct]; ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 1.2; ctx.beginPath(); if (u.ct === 1) ctx.rect(x + Math.cos(a) * 13 - 7, y - up + Math.sin(a) * 10 - 3, 14, 5); else ctx.arc(x + Math.cos(a) * 13, y - up + Math.sin(a) * 10, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }
   const hp = u.hp / Sim.unitHp(u.sp, u.k); if (hp < 0.99 || sel) bar(x, y - up - L[2] * 0.62, r * 2.4, hp);
 }
 function drawNode(n, x, y) {
@@ -381,6 +391,7 @@ function drawFx() {
     const a = T - f.a, [x, y] = at(f.x, f.y);
     if (f.t === 'shot') { if (a > 0.28) return false; const k = a / 0.28, [x2, y2] = at(f.x2, f.y2); ctx.fillStyle = f.c; ctx.strokeStyle = '#0006'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + (x2 - x) * k, y - (f.h || 12) * (1 - k) - 6 + (y2 - y) * k - Math.sin(k * 3.14) * 22, 4.5, 0, 7); ctx.fill(); ctx.stroke(); return true; }
     if (f.t === 'hit') { if (a > 0.25) return false; ctx.strokeStyle = `rgba(255,240,190,${1 - a * 4})`; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 4; i++) { const g = i * 1.57 + f.x; ctx.moveTo(x + Math.cos(g) * 3, y - 8 + Math.sin(g) * 3); ctx.lineTo(x + Math.cos(g) * (5 + a * 30), y - 8 + Math.sin(g) * (5 + a * 30)); } ctx.stroke(); return true; }
+    if (f.t === 'heal') { if (a > 0.8) return false; ctx.globalAlpha = 1 - a / 0.8; ctx.fillStyle = '#7dff6a'; ctx.strokeStyle = '#0a3a08'; ctx.lineWidth = 1; const yy = y - 22 - a * 22; ctx.beginPath(); ctx.rect(x - 2, yy - 6, 4, 12); ctx.rect(x - 6, yy - 2, 12, 4); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1; return true; }
     if (f.t === 'die') { const D = f.b ? 1.4 : 1.6; if (a > D) return false; ctx.save(); ctx.globalAlpha = clamp((D - a) * 1.5, 0, 1);
       if (f.b) { ctx.fillStyle = '#8a6a48'; for (let i = 0; i < 14; i++) { const g = i * 0.45 + f.r, d = 14 + a * 55 * (0.5 + (i % 4) / 4); ctx.beginPath(); ctx.arc(x + Math.cos(g) * d, y - 20 * (1 - a) + Math.sin(g) * d * 0.5, 14 - a * 7, 0, 7); ctx.fill(); } }
       else { const L = LOOK[f.sp][f.k]; sprite(L[1], x, y, f.r, ROW.morir, L[2] * BIG, 0, Math.min(5, Math.floor(a * 8))); }
@@ -412,7 +423,7 @@ function render(dt) {
   if (G.place) { const p = G.place; p.ok = Sim.canPlace(S, G.me, p.k, p.x, p.y) && seen(p); add(p.x, p.y, (x, y) => drawBuild({id: 1, o: G.me, bk: p.k, sp: p.sp, ghost: 1, ok: p.ok}, x, y)); }
   L.sort((a, b) => a[0] - b[0]); for (const e of L) e[1](e[2], e[3]);
   if (b0 && b0.o === G.me && (b0.rx || b0.ry)) { const p = toScreen(b0.rx, b0.ry); ctx.font = '20px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('🚩', p.x / s, p.y / s); }
-  drawFx();
+  drawFx(); drawLabels();
   // niebla
   if (!all) {
     const n = G.fc, fx = G.fog.getContext('2d'), d = fx.createImageData(n, n), q = Math.min(1, dt * 5);
@@ -447,7 +458,7 @@ function drawHud() {
   const wk = [0, 0, 0]; for (const u of S.U) if (u.o === G.me && (u.od === 'gather' || u.od === 'drop')) wk[u.ct]++;
   const top = RI.map((r, i) => `<div class="chip">${r} ${Math.floor(P.res[i])}${wk[i] ? `<small> ·${wk[i]}</small>` : ''}</div>`).join('') + `<div class="chip${pop >= cap ? ' low' : ''}">👥 ${pop}<small>/${cap}</small></div><div class="chip">Edad ${'I'.repeat(P.age)} <small>${Math.floor(S.t / 600)}:${String(Math.floor(S.t / 10) % 60).padStart(2, '0')}</small></div>`;
   if (G.topH !== top) $('top').innerHTML = G.topH = top;
-  const id = S.U.filter(u => u.o === G.me && u.k === 'obrera' && u.od === 'idle').length, em = $('qIdle').querySelector('em'); em.hidden = !id; em.textContent = id;
+  const id = S.U.filter(u => u.o === G.me && Sim.isW(u.k) && u.od === 'idle').length, em = $('qIdle').querySelector('em'); em.hidden = !id; em.textContent = id;
   $('qBox').classList.toggle('on', !!G.boxOn);
   let lag = ''; if (G.role === 'guest' && S.win < 0) { if (!G.link || G.cut) lag = '📡 Reconectando…'; else if (performance.now() - G.lastTurn > 2500) lag = `Esperando al anfitrión… (${G.link.via}${G.link.mqi !== undefined ? ' ' + (G.link.mqi + 1) : ''})`; } $('lagB').hidden = !lag; if (lag) $('lagB').textContent = lag;
   if (panelDown) return;
@@ -459,17 +470,17 @@ function drawHud() {
     const D = Sim.BUILDS[b.bk], hp = `${Math.ceil(b.hp)}/${Sim.buildHp(P.sp, b.bk)} ❤️`;
     h = `<div class="ph"><span class="t">${BINFO[b.bk][1]} ${BINFO[b.bk][0]}${b.bk === 'guarderia' ? ' de ' + KIND[b.sp][0].toLowerCase() : ''}<small>${b.dn ? hp + ' · ' + (Object.keys(Sim.UNITS).some(k => Sim.canTrain(b, k)) ? 'Toca el mapa: ahí irán al nacer 🚩' : BINFO[b.bk][2]) : 'En construcción. Manda constructoras tocándolo.'}</small></span>${X}</div>`;
     if (b.dn) {
-      let cs = ''; for (const k in Sim.UNITS) if (Sim.canTrain(b, k)) { const co = Sim.cost(b.sp, k), lk = P.age < Sim.UNITS[k].age; cs += card('t:' + k, im(cardImg(b.sp, k)), LOOK[b.sp][k][0], lk ? '🔒 Edad ' + 'I'.repeat(Sim.UNITS[k].age) : costTx(co), lk || !Sim.canPay(P, co), UINFO[k]); }
+      let cs = ''; for (const k in Sim.UNITS) if (Sim.canTrain(b, k)) { const co = Sim.cost(b.sp, k), lk = P.age < Sim.UNITS[k].age; cs += card('t:' + k, im(cardImg(b.sp, k)), lookOf(b.sp, k)[0] + (ROLE[k] ? `<small>${ROLE[k]}</small>` : ''), lk ? '🔒 Edad ' + 'I'.repeat(Sim.UNITS[k].age) : costTx(co), lk || !Sim.canPay(P, co), UINFO[k]); }
       if (b.bk === 'nido' && P.age < 3) { const k = 'edad' + (P.age + 1), co = Sim.cost(P.sp, k); cs += card('t:' + k, '<span class="em">⬆️</span>', 'Edad ' + 'I'.repeat(P.age + 1), b.q.includes(k) ? 'Avanzando' : costTx(co), b.q.includes(k) || !Sim.canPay(P, co)); }
       if (cs) h += `<div class="cards">${cs}</div>`;
       if (b.q.length) h += `<div class="q">${b.q.map((k, i) => `<button data-act="x:${i}" aria-label="Cancelar">${k[0] === 'e' && k[1] === 'd' ? '⬆️' : im(cardImg(b.sp, k))}</button>`).join('')}<span class="bar"><i id="qBar"></i></span>${pop >= cap && b.q[0].slice(0, 4) !== 'edad' ? '<b style="color:#ff9a8a">Haz otra 🥚 guardería</b>' : ''}</div>`;
     }
   } else if (b) h = `<div class="ph"><span class="t">${BINFO[b.bk][1]} ${BINFO[b.bk][0]} de ${esc(S.P[b.o].name)}<small>${Math.ceil(b.hp)}/${Sim.buildHp(S.P[b.o].sp, b.bk)} ❤️</small></span>${X}</div>`;
   else if (us.length) {
-    const C = us.filter(u => u.k === 'constructora'), cn = {}; for (const u of us) { const q = LOOK[u.sp][u.k][0]; cn[q] = (cn[q] || 0) + 1; } const W = us.filter(u => u.k === 'obrera'), mil = us.some(u => Sim.UNITS[u.k].mil);
+    const C = us.filter(u => u.k === 'constructora'), cn = {}; for (const u of us) { const q = LOOK[u.sp][u.k][0]; cn[q] = (cn[q] || 0) + 1; } const W = us.filter(u => Sim.isW(u.k)), mil = us.some(u => Sim.UNITS[u.k].mil);
     h = `<div class="ph"><span class="t">${Object.entries(cn).map(([k, n]) => `${n} ${n > 1 ? plural(k) : k}`).join(' · ')}<small>${W.length === us.length ? 'Toca comida 🍎, un árbol 🪵 o agua 💧 y lo recolectan' : C.length === us.length ? 'Elige qué construir, o toca un edificio para repararlo' : us.length === 1 ? UINFO[us[0].k] : G.calm ? 'Van a donde toques sin pelear' : 'Van a donde toques y pelean en el camino'}</small></span>${mil ? `<button class="x" style="width:auto;padding:0 9px" data-act="calm">${G.calm ? '🏃 Solo moverse' : '⚔️ Avanzar'}</button>` : ''}${X}</div>`;
     if (C.length && G.pick) { let cs = ''; for (const k in KIND) { const lk = P.age < Sim.EMP[k].age; cs += card('gs:' + k, im(kindArt(k)), KIND[k][0], lk ? '🔒 Edad ' + 'I'.repeat(Sim.EMP[k].age) : costTx(Sim.BUILDS.guarderia.cost), lk || !Sim.canPay(P, Sim.BUILDS.guarderia.cost), KIND[k][1]); } h = `<div class="ph"><span class="t">🥚 ¿Guardería de qué insecto?<small>${Object.keys(KIND).filter(k => Sim.EMP[k].age <= P.age).map(k => KIND[k][0] + ': ' + KIND[k][1].toLowerCase()).join(' · ')}</small></span>${X}</div><div class="cards">${cs}</div>`; }
-    else if (C.length) { let cs = ''; for (const k in Sim.BUILDS) if (k !== 'nido') { const D = Sim.BUILDS[k], lk = P.age < D.age; cs += card('b:' + k, `<span class="em">${BINFO[k][1]}</span>`, BINFO[k][0], lk ? '🔒 Edad II' : costTx(D.cost), lk || !Sim.canPay(P, D.cost), BINFO[k][2]); } h += `<div class="cards">${cs}</div>`; }
+    else if (C.length) { let cs = ''; for (const k in Sim.BUILDS) if (k !== 'nido') { const D = Sim.BUILDS[k], lk = P.age < D.age; cs += card('b:' + k, `<img class="b" src="${buildImg(P.sp, k)}" alt="">`, BINFO[k][0], lk ? '🔒 Edad II' : costTx(D.cost), lk || !Sim.canPay(P, D.cost), BINFO[k][2]); } h += `<div class="cards">${cs}</div>`; }
   }
   if (h !== G.html) { const old = $('panel').querySelector('.cards'), sc = old ? old.scrollLeft : 0; $('panel').innerHTML = G.html = h; const nw = $('panel').querySelector('.cards'); if (nw) nw.scrollLeft = sc; $('panel').hidden = !h; }
   const qb = $('qBar'); if (qb && b && b.q.length) qb.style.width = 100 * b.qt / Sim.prodTime(b.q[0]) + '%';
@@ -482,7 +493,7 @@ $('panel').addEventListener('click', e => {
   else if (a === 'x') send(['x', G.bsel, +v]);
   else if (a === 't') {
     const ed = v.slice(0, 4) === 'edad', b = Sim.get(S, G.bsel); if (!b) return; const co = Sim.cost(b.sp, v);
-    if (!ed && P.age < Sim.UNITS[v].age) toast(`${LOOK[b.sp][v][0]}: necesitas la Edad ${'I'.repeat(Sim.UNITS[v].age)}. Se avanza desde el nido.`); else if (b.q.length >= Sim.Q_MAX) toast('La fila está llena', 'bad'); else if (!Sim.canPay(P, co)) toast('Te falta ' + co.map((c, i) => P.res[i] < c ? Math.ceil(c - P.res[i]) + RI[i] : '').filter(Boolean).join(' '), 'bad'); else send(['t', G.bsel, v]);
+    if (!ed && P.age < Sim.UNITS[v].age) toast(`${lookOf(b.sp, v)[0]}: necesitas la Edad ${'I'.repeat(Sim.UNITS[v].age)}. Se avanza desde el nido.`); else if (b.q.length >= Sim.Q_MAX) toast('La fila está llena', 'bad'); else if (!Sim.canPay(P, co)) toast('Te falta ' + co.map((c, i) => P.res[i] < c ? Math.ceil(c - P.res[i]) + RI[i] : '').filter(Boolean).join(' '), 'bad'); else send(['t', G.bsel, v]);
   } else if (a === 'gs' && P.age < Sim.EMP[v].age) toast(`${KIND[v][0]}: necesitas la Edad ${'I'.repeat(Sim.EMP[v].age)}. Se avanza desde el nido.`);
   else if (a === 'b' && v === 'guarderia') G.pick = 1;
   else if (a === 'b' || a === 'gs') {
@@ -495,9 +506,9 @@ $('panel').addEventListener('click', e => {
 function snapPlace() { const p = G.place, x = p.x, y = p.y; for (let r = 0; r < 260; r += 20) for (let i = 0; i < (r ? 12 : 1); i++) { const a = i * 0.5236, nx = Math.round(x + Math.cos(a) * r), ny = Math.round(y + Math.sin(a) * r); if (Sim.canPlace(G.S, G.me, p.k, nx, ny) && G.seen[cellOf(nx, ny)]) { p.x = nx; p.y = ny; return; } } }
 function pickU(list) { G.pick = 0; G.sel = new Set(ids(list)); G.bsel = 0; G.place = null; G.html = null; }
 $('qHome').onclick = () => { const b = G.S.B.find(b => b.o === G.me && b.bk === 'nido'); if (!b) return; G.cam.x = b.x; G.cam.y = b.y; G.sel.clear(); G.place = null; G.bsel = b.id; };
-$('qIdle').onclick = () => { const l = G.S.U.filter(u => u.o === G.me && u.k === 'obrera' && u.od === 'idle'); if (!l.length) { toast('Todas tus recolectoras están trabajando 👍'); return; } pickU(l); G.cam.x = l[0].x; G.cam.y = l[0].y; };
+$('qIdle').onclick = () => { const l = G.S.U.filter(u => u.o === G.me && Sim.isW(u.k) && u.od === 'idle'); if (!l.length) { toast('Todas tus recolectoras están trabajando 👍'); return; } pickU(l); G.cam.x = l[0].x; G.cam.y = l[0].y; };
 $('qBuild').onclick = () => { const l = G.S.U.filter(u => u.o === G.me && u.k === 'constructora'); if (!l.length) { toast('Todavía no tienes constructoras. Créalas en tu nido 👑'); return; } pickU(l); };
-$('qArmy').onclick = () => { const l = G.S.U.filter(u => u.o === G.me && Sim.UNITS[u.k].mil && u.k !== 'exploradora'); if (!l.length) { toast('Todavía no tienes tropas. Construye una guardería 🥚'); return; } pickU(l); };
+$('qArmy').onclick = () => { const l = G.S.U.filter(u => u.o === G.me && Sim.UNITS[u.k].mil && !Sim.UNITS[u.k].scout); if (!l.length) { toast('Todavía no tienes tropas. Construye una guardería 🥚'); return; } pickU(l); };
 $('qBox').onclick = () => { G.boxOn = !G.boxOn; if (G.boxOn) toast('Arrastra un cuadro sobre tus bichos'); };
 
 // ----- toques -----
@@ -506,14 +517,14 @@ const pts = new Map(); let box = null, drag = null, pin = null, lastTap = {t: 0}
 function near(list, p, px, ok) {
   let best = null, bd = 1e9; const s = G.cam.s;
   for (const e of list) { if (!ok(e)) continue; const q = toScreen(e.x, e.y); let r, h = 0;
-    if (e.bk) { r = Sim.BUILDS[e.bk].r; h = Arte.HB[e.bk] * 0.8; } else if (e.k) { r = Sim.UNITS[e.k].r; h = Sim.EMP[e.sp].fly ? 14 : 0; } else { r = e.r; h = e.rt === 1 ? 52 : e.rt === 0 ? 26 : 0; }
+    if (e.bk) { r = Sim.BUILDS[e.bk].r; h = Arte.HB[e.bk] * 0.8; } else if (e.k) { r = Sim.UNITS[e.k].r; h = Sim.flies(e) ? 14 : 0; } else { r = e.r; h = e.rt === 1 ? 52 : e.rt === 0 ? 26 : 0; }
     const dy = p.y > q.y ? (p.y - q.y) * 1.5 : p.y < q.y - h * s ? q.y - h * s - p.y : 0, d = Math.hypot(p.x - q.x, dy) - r * s; if (d < px && d < bd) { bd = d; best = e; } }
   return best;
 }
 function tap(sx, sy, right) {
   const S = G.S, p = toWorld(sx, sy), sp = {x: sx, y: sy}, P = S.P[G.me]; if (S.win >= 0 || !P.alive) return;
   if (G.place) { G.place.x = Math.round(p.x); G.place.y = Math.round(p.y); return; }
-  const us = selU(), W = us.filter(u => u.k === 'obrera'), C = us.filter(u => u.k === 'constructora'), M = us.filter(u => Sim.UNITS[u.k].mil);
+  const us = selU(), W = us.filter(u => Sim.isW(u.k)), C = us.filter(u => u.k === 'constructora'), M = us.filter(u => Sim.UNITS[u.k].mil);
   const eu = near(S.U, sp, 12, u => !friend(u.o) && visible(u)), eb = near(S.B, sp, 5, b => !friend(b.o) && (G.known.has(b.id) || visible(b)));
   const mu = right ? null : near(S.U, sp, 12, u => u.o === G.me), mb = near(S.B, sp, 5, b => b.o === G.me), nd = near(S.N, sp, 9, n => G.seen[cellOf(n.x, n.y)]);
   if (us.length && (eu || eb)) { const t = eu || eb; send(['a', ids(us), t.id]); mark(t.x, t.y, '#ff5a4a'); return; }
