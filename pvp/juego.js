@@ -2,7 +2,7 @@
 //  PVP: pantallas, sala, dibujo y controles. Las reglas están en sim.js y la conexión en red.js
 // ======================================================================
 'use strict';
-const VER = 1; // súbelo si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar juntas
+const VER = 2; // súbelo si cambian las reglas o los mensajes: dos versiones distintas no pueden jugar juntas
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -90,6 +90,7 @@ function hostLink(L) {
       if (m.v !== VER) { L.send({t: 'no', w: 'version'}); return; }
       const tok = String(m.tok || '').slice(0, 24); if (tok.length < 8) return;
       let s = G.slots.find(x => x.tok === tok);
+      if (s && s.link && s.link !== L && !m.re && Date.now() - s.link.last < 6000) { L.send({t: 'otro'}); return; } // otra pestaña del mismo navegador
       if (!s) {
         if (G.S) { L.send({t: 'no', w: 'empezada'}); return; }
         if (G.slots.length >= 4) { L.send({t: 'no', w: 'llena'}); return; }
@@ -102,7 +103,7 @@ function hostLink(L) {
     } else if (slot && slot.link === L) {
       if (m.t === 'cfg' && !G.S) { if (EMPS[m.sp]) slot.sp = m.sp; if (m.team >= 0 && m.team < 4) slot.team = m.team | 0; sendLobby(); }
       else if (m.t === 'c' && G.S && Array.isArray(m.c)) { const i = G.slots.indexOf(slot); for (const c of m.c.slice(0, 12)) { const k = Sim.clean(c); if (k && G.cmds.length < 200) G.cmds.push([i, k]); } }
-      else if (m.t === 'sync' && G.S) { const n = Date.now(); if (n - (slot.lastSync || 0) > 1500) { slot.lastSync = n; sendState(slot); } }
+      else if (m.t === 'sync' && G.S) { const n = Date.now(); if (n - (slot.lastSync || 0) > 900) { slot.lastSync = n; if (Number.isSafeInteger(m.n) && m.n >= G.log0 && m.n <= G.S.t && !m.full) sendTurns(slot, m.n, 400); else sendState(slot); } }
       else if (m.t === 'adios') { slot.bye = 1; L.close(); }
     }
   };
@@ -115,14 +116,15 @@ function hostLink(L) {
 }
 const pub = () => G.slots.map(s => ({name: s.name, sp: s.sp, team: s.team, col: s.col, bot: s.bot, on: s.on}));
 function sendLobby() { G.slots.forEach((s, i) => { if (s.link) s.link.send({t: 'sala', s: pub(), map: G.map, you: i, play: G.S ? 1 : 0}); }); drawLobby(); }
-function sendState(s) { s.link.send({t: 'ini', S: G.S, you: G.slots.indexOf(s)}); }
+function sendState(s) { s.heard = G.S.t; s.link.send({t: 'ini', S: G.S, you: G.slots.indexOf(s)}); }
 function startMatch() {
   if (new Set(G.slots.map(s => s.team)).size < 2) return;
   G.slots.forEach(s => { s.off = 0; s.mem = {}; });
-  const S = Sim.create({seed: Math.floor(Math.random() * 2e9), map: G.map, players: G.slots});
-  G.cmds = []; G.S = S; G.slots.forEach(s => { if (s.link) sendState(s); });
+  const cfg = {seed: Math.floor(Math.random() * 2e9), map: G.map, players: G.slots.map(s => ({name: s.name, sp: s.sp, team: s.team, col: s.col, bot: s.bot}))}, S = Sim.create(cfg);
+  G.cmds = []; G.S = S; G.log = []; G.log0 = 0; G.cfg = cfg; G.slots.forEach((s, i) => { s.heard = -1; if (s.link) s.link.send({t: 'arma', cfg, you: i}); });
   beginGame(S, 0); sendLobby();
 }
+function sendTurns(s, from, n) { const a = Math.max(from, G.log0), c = G.log.slice(a - G.log0, a - G.log0 + n); if (c.length) s.link.send({t: 'k', s: G.S.seed, n: a, c}); }
 // el anfitrión marca el paso: junta las órdenes de todos y las reparte cada 0,1 s
 function hostTick() {
   if (!G || !G.S || G.role === 'guest') return;
@@ -134,27 +136,33 @@ function hostTick() {
       const lvl = s.bot || (s.off && Date.now() - s.off > 20000 && !s.on ? 2 : 0);
       if (lvl && S.t % 15 === i * 3) try { for (const c of Sim.bot(S, i, lvl, s.mem)) { const k = Sim.clean(c); if (k) G.cmds.push([i, k]); } } catch (e) { console.warn('máquina', e); }
     });
-    const m = {t: 'k', n: S.t, c: G.cmds}; if (S.t % 50 === 0) m.h = Sim.hash(S);
-    G.cmds = []; for (const s of G.slots) if (s.link) s.link.send(m);
-    runTurn(m.c);
+    const turn = S.t % 50 === 0 ? [G.cmds, Sim.hash(S)] : [G.cmds]; G.cmds = [];
+    G.log.push(turn); if (G.log.length > 900) { G.log.shift(); G.log0++; }
+    // directo: un turno por mensaje. Repetidor: pocos mensajes, y cada uno repite los últimos turnos por si alguno se pierde
+    for (const s of G.slots) if (s.link) { if (s.link.via === 'directa') sendTurns(s, S.t, 1); else if (S.t % 3 === 2) sendTurns(s, S.t - 17, 18); }
+    runTurn(turn[0]);
   }
 }
-setInterval(hostTick, 25);
+// el reloj va en un hilo aparte: así el navegador no lo frena si el anfitrión mira otra ventana
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 30)'], {type: 'text/javascript'}))); w.onmessage = hostTick; w.onerror = () => {}; } catch (e) {}
+setInterval(hostTick, 50);
 
 // --- lado del invitado ---
+function tabSeat() { try { return JSON.parse(sessionStorage.getItem('colonias.pvp.sala')); } catch (e) { return null; } }
 function joinRoom(code, again) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) { say('El código tiene 5 letras o números.', 1); return; }
-  if (!again) { if (!myName()) return; busy(true); say('Buscando la sala…'); G = freshG('guest'); G.code = code; const l = store.get('sala'); G.tok = l && l.code === code ? l.tok : Red.rid(16); }
+  if (!again) { if (!myName()) return; busy(true); say('Buscando la sala…'); G = freshG('guest'); G.code = code; const a = tabSeat(), l = store.get('sala'); G.re = a && a.code === code ? 1 : 0; G.tok = G.re ? a.tok : l && l.code === code ? l.tok : Red.rid(16); }
   const g = G;
   G.net = Red.join(code, {
     open: L => {
       if (G !== g) { L.close(true); return; }
       G.link = L; G.retry = 0; L.onmsg = m => { if (G === g && g.link === L) guestMsg(m); };
       L.onclose = () => { if (G === g && g.link === L) { g.link = null; lost(); } };
-      L.send({t: 'hola', v: VER, name: ME.name, sp: ME.sp, tok: G.tok});
+      G.inRoom = 0; let n = 0; // insiste hasta que el anfitrión conteste, por si el saludo se pierde
+      const hi = () => { if (G !== g || g.link !== L || g.inRoom) return; if (n++ > 6) { L.close(); return; } L.send({t: 'hola', v: VER, name: ME.name, sp: ME.sp, tok: G.tok, re: G.re}); setTimeout(hi, 1500); }; hi();
     },
     fail: w => { if (G !== g) return; if (again) { lost(); return; } G = null; busy(false); say(w === 'sala' ? 'No encontré esa sala. Revisa el código y que tu amigo la tenga abierta.' : 'No se pudo conectar. Revisa tu internet y prueba otra vez.', 1); },
-  });
+  }, again ? g.avoid : undefined);
 }
 function lost() { // se cortó: reintenta solo
   if (G.S && G.S.win >= 0) return;
@@ -165,9 +173,10 @@ function lost() { // se cortó: reintenta solo
 }
 function guestMsg(m) {
   if (m.t === 'no') { const w = {llena: 'Esa sala ya está llena (máximo 4).', empezada: 'Esa partida ya empezó.', version: 'Tienen versiones distintas del juego. Recarguen la página los dos.'}[m.w] || 'No se pudo entrar.'; quit(); say(w, 1); return; }
+  if (m.t === 'otro') { G.tok = Red.rid(16); G.link.send({t: 'hola', v: VER, name: ME.name, sp: ME.sp, tok: G.tok, re: 0}); return; }
   if (m.t === 'sala' && Array.isArray(m.s)) {
     G.slots = m.s.slice(0, 4).map(s => ({name: cleanName(s.name), sp: EMPS[s.sp] ? s.sp : 'hormiga', team: clamp(s.team | 0, 0, 3), col: clamp(s.col | 0, 0, 3), bot: s.bot | 0, on: s.on}));
-    G.map = MAPS[m.map] ? m.map : 'hormiga'; G.me = m.you | 0; G.cut = 0; busy(false); say(''); store.set('sala', {code: G.code, tok: G.tok});
+    G.map = MAPS[m.map] ? m.map : 'hormiga'; G.me = m.you | 0; G.cut = 0; busy(false); say(''); G.re = 1; G.inRoom = 1; store.set('sala', {code: G.code, tok: G.tok}); try { sessionStorage.setItem('colonias.pvp.sala', JSON.stringify({code: G.code, tok: G.tok})); } catch (e) {}
     if (!m.play && (!G.S || G.S.win >= 0)) { if (!G.S || G.wantLobby) { G.S = null; G.wantLobby = 0; openLobby(); } else { G.lobbyReady = 1; $('eAgain').textContent = 'Volver a la sala'; } }
     return;
   }
@@ -176,22 +185,33 @@ function guestMsg(m) {
     if (fresh) { G.S = m.S; beginGame(m.S, m.you | 0); } else { G.S = m.S; G.prev = null; }
     return;
   }
-  if (m.t === 'k' && G.S) {
-    const next = G.S.t + G.q.length;
-    if (m.n < next) return; if (m.n > next) { askSync(); return; }
-    G.q.push(m);
+  if (m.t === 'arma' && m.cfg && Array.isArray(m.cfg.players)) { if (G.S && G.S.seed === m.cfg.seed) return; const S = Sim.create(m.cfg); G.q = []; G.cut = 0; G.S = S; beginGame(S, m.you | 0); return; }
+  if (m.t === 'k' && Array.isArray(m.c)) {
+    G.heard = performance.now(); if (!G.S || m.s !== G.S.seed) { askSync(1); return; }
+    const next = G.S.t + G.q.length; if (m.n > next) { askSync(); return; }
+    for (let i = next - m.n; i < m.c.length; i++) G.q.push(m.c[i]);
   }
 }
-function askSync() { const n = Date.now(); if (G.link && n - (G.syncAt || 0) > 3000) { G.syncAt = n; G.q = []; G.link.send({t: 'sync'}); } }
+// pide los turnos que faltan (o la partida completa si algo no coincide)
+function askSync(full) { const n = Date.now(); if (G.link && n - (G.syncAt || 0) > 1200) { G.syncAt = n; G.link.send({t: 'sync', n: G.S ? G.S.t + G.q.length : -1, full: full ? 1 : 0}); } }
 // el invitado reproduce los turnos a ritmo parejo, y acelera si se quedó atrás
 function guestRun(dt) {
-  const n = G.q.length; G.acc = Math.min(300, (G.acc || 0) + dt * (n > 3 ? 1.6 : n > 1 ? 1.08 : 1)); let burst = n > 12 ? Math.min(60, n - 4) : 0;
+  if (G.S.win >= 0) return;
+  const relay = !G.link || G.link.via !== 'directa', now = performance.now(); let n = G.q.length;
+  if (G.dry) { if (n < (relay ? 4 : 1)) { watch(now); return; } G.dry = 0; }
+  G.acc = Math.min(300, (G.acc || 0) + dt * (n > (relay ? 8 : 4) ? 1.6 : n > (relay ? 5 : 2) ? 1.08 : 1)); let burst = n > 25 ? Math.min(60, n - 5) : 0;
   while (G.q.length && (burst > 0 || G.acc >= 100)) {
     if (burst > 0) burst--; else G.acc -= 100;
-    const m = G.q.shift(); if (m.h !== undefined && Sim.hash(G.S) !== m.h) { console.warn('no coincide en', m.n); G.syncs = (G.syncs || 0) + 1; askSync(); return; }
-    G.lastTurn = performance.now(); runTurn(m.c);
+    const m = G.q[0]; if (m[1] !== undefined && !m.ok && Sim.hash(G.S) !== m[1]) { console.warn('no coincide en', G.S.t); G.syncs = (G.syncs || 0) + 1; m.ok = 1; askSync(1); }
+    G.q.shift(); G.lastTurn = now; runTurn(m[0]); if (G.S.win >= 0) return;
   }
-  if (!G.q.length) G.acc = Math.min(G.acc, 100);
+  if (!G.q.length && G.acc >= 100) { G.acc = 0; G.dry = 1; }
+}
+// sin turnos: primero los pide; si la conexión parece viva pero no trae nada, la cambia por otra
+function watch(now) {
+  const q = now - G.lastTurn; if (!G.link || G.cut) return;
+  if (q > 1500) askSync();
+  if (q > 7000 && now - (G.swap || 0) > 9000) { G.swap = now; G.avoid = G.link.via === 'directa' ? 'directa' : G.link.mqi; G.link.close(); }
 }
 function send(c) { // una orden mía
   if (!G.S || G.S.win >= 0) return; const k = Sim.clean(c); if (!k) return;
@@ -250,7 +270,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && G 
 
 const CELL = 40;
 function beginGame(S, me) {
-  G.S = S; G.me = me; G.team = S.P[me].team; G.sel = new Set(); G.bsel = 0; G.place = null; G.fx = []; G.prev = null; G.ended = 0; G.boxOn = 0; G.lastTurn = performance.now(); G.lobbyReady = 0; G.lt = 0; G.acc = 0; G.pings = []; G.hd = new Map(); G.atkT = new Map(); G.known = new Map(); G.alarm = 0; G.html = '';
+  G.S = S; G.me = me; G.team = S.P[me].team; G.sel = new Set(); G.bsel = 0; G.place = null; G.fx = []; G.prev = null; G.ended = 0; G.boxOn = 0; G.dry = 0; G.lastTurn = performance.now(); G.lobbyReady = 0; G.lt = 0; G.acc = 0; G.pings = []; G.hd = new Map(); G.atkT = new Map(); G.known = new Map(); G.alarm = 0; G.html = '';
   const n = G.fc = Math.ceil(S.W / CELL); G.seen = new Uint8Array(n * n); G.vis = new Uint8Array(n * n); G.fogA = new Float32Array(n * n).fill(1);
   G.fog = document.createElement('canvas'); G.fog.width = G.fog.height = n;
   G.cam = {x: S.P[me].bx, y: S.P[me].by, s: clamp(VW / 480, 0.78, 1.15)};
@@ -418,7 +438,7 @@ function drawHud() {
   if (G.topH !== top) $('top').innerHTML = G.topH = top;
   const id = S.U.filter(u => u.o === G.me && u.k === 'obrera' && u.od === 'idle').length, em = $('qIdle').querySelector('em'); em.hidden = !id; em.textContent = id;
   $('qBox').classList.toggle('on', !!G.boxOn);
-  let lag = ''; if (G.role === 'guest' && S.win < 0) { if (!G.link || G.cut) lag = '📡 Reconectando…'; else if (performance.now() - G.lastTurn > 2500) lag = 'Esperando al anfitrión…'; } $('lagB').hidden = !lag; if (lag) $('lagB').textContent = lag;
+  let lag = ''; if (G.role === 'guest' && S.win < 0) { if (!G.link || G.cut) lag = '📡 Reconectando…'; else if (performance.now() - G.lastTurn > 2500) lag = `Esperando al anfitrión… (${G.link.via}${G.link.mqi !== undefined ? ' ' + (G.link.mqi + 1) : ''})`; } $('lagB').hidden = !lag; if (lag) $('lagB').textContent = lag;
   if (panelDown) return;
   let h = ''; const us = selU(), b = G.bsel && Sim.get(S, G.bsel), card = (act, art, n, c, off, ttl) => `<button class="card${off ? ' off' : ''}" data-act="${act}" title="${ttl || ''}">${art}<span>${n}</span><span class="c">${c}</span></button>`, im = s => `<img src="${s}" alt="">`;
   const X = '<button class="x" data-act="none" aria-label="Cerrar">✕</button>';

@@ -94,17 +94,18 @@ function host(code, cb) { // cb: open(), join(enlace), fail(motivo)
   return {close() { closed = true; if (peer) peer.destroy(); for (const L of [...links.values()]) L.close(true); mq.forEach(m => m && m.close()); }};
 }
 // ----- invitado: prueba directo y, si tarda, también por el repetidor. Gana el primero -----
-function join(code, cb) { // cb: open(enlace), fail(motivo)
+function join(code, cb, avoid) { // cb: open(enlace), fail(motivo)
   let done = false, peer = null, noRoom = false; const mq = [], timers = [];
   const win = L => { if (done) { L.close(true); return; } done = true; timers.forEach(clearTimeout); mq.forEach(m => { if (m && m !== L.mq) m.close(); }); if (peer && L.via !== 'directa') peer.destroy(); cb.open(L); };
   const relay = () => { if (done) return; relay.on = true; BROKERS.forEach((url, i) => {
+    if (i === avoid && BROKERS.length > 1) return; // el camino que acaba de fallar
     const id = rid(12); let L = null;
     const m = mq[i] = mqtt(url, TOPIC + code + '/' + id, () => { const ask = () => { if (done || L) return; m.pub(TOPIC + code + '/a', id + '~hay?'); timers.push(setTimeout(ask, 1500)); }; ask(); }, s => {
-      if (s === 'aqui') { if (!L && !done) { L = mkLink('repetidor', p => m.pub(TOPIC + code + '/a', id + '~' + p), () => m.close()); L.mq = m; win(L); } return; }
+      if (s === 'aqui') { if (!L && !done) { L = mkLink('repetidor', p => m.pub(TOPIC + code + '/a', id + '~' + p), () => m.close()); L.mq = m; L.mqi = i; win(L); } return; }
       if (L) L.recv(s);
     }, () => { if (L) L.close(); });
   }); };
-  if (root.Peer && LOCAL !== 'repetidor') {
+  if (root.Peer && LOCAL !== 'repetidor' && avoid !== 'directa') {
     peer = new root.Peer(PEER_OPT);
     peer.on('open', () => { const c = peer.connect(PRE + code, {reliable: true, serialization: 'raw'}); c.on('open', () => { const L = mkLink('directa', s => c.send(s), () => { c.close(); peer.destroy(); }); c.on('data', L.recv); c.on('close', () => L.close()); win(L); }); });
     peer.on('error', e => { console.warn('peer', e.type); if (e.type === 'peer-unavailable') noRoom = true; if (!done && !relay.on) relay(); });
