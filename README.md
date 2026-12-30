@@ -14,6 +14,7 @@ Todo el juego vive en `index.html`. Para publicar una versión nueva basta con r
 
 - `sim.js`: las reglas (costos, vida, daño, edades) y la máquina. El balance está en `UNITS`, `BUILDS`, `AGES` y `EMP`, al inicio.
 - `red.js`: la conexión. Los teléfonos se conectan directo (WebRTC con PeerJS) y, si la red no deja, por un repetidor público de MQTT. No hay servidor propio ni cuentas.
+- `arte.js`: los edificios y árboles con volumen, dibujados por código.
 - `juego.js`: la sala, el dibujo y los controles. Si cambian las reglas, hay que subir `VER` y el `?v=` de los scripts en `pvp.html`.
 - `peerjs.min.js`: PeerJS 1.5.5 (licencia MIT).
 
