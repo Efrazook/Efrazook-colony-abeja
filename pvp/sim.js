@@ -9,16 +9,27 @@
 const TPS = 10; // pasos por segundo
 // recursos: 0 comida, 1 madera, 2 agua
 const UNITS = {
-  obrera:      {hp: 40,  atk: 3,  cd: 10, range: 6,   spd: 58, r: 9,  see: 190, cost: [50, 0, 0],  time: 110, at: 'nido', age: 1},
+  obrera:      {hp: 40,  atk: 3,  cd: 10, range: 6,   spd: 58, r: 9,  see: 190, cost: [50, 0, 0],  time: 110, at: 'nido', age: 1, work: 1},
   constructora: {hp: 45, atk: 3,  cd: 10, range: 6,   spd: 58, r: 9,  see: 190, cost: [40, 0, 0],  time: 90,  at: 'nido', age: 1},
-  exploradora: {hp: 50,  atk: 4,  cd: 10, range: 6,   spd: 98, r: 9,  see: 300, cost: [45, 15, 0], time: 110, at: 'nido', age: 1, mil: 1},
+  exploradora: {hp: 50,  atk: 4,  cd: 10, range: 6,   spd: 98, r: 9,  see: 300, cost: [45, 15, 0], time: 110, at: 'nido', age: 1, mil: 1, scout: 1},
   guerrera:    {hp: 75,  atk: 8,  cd: 10, range: 6,   spd: 64, r: 10, see: 210, cost: [60, 25, 0], time: 130, at: 'guarderia', age: 1, mil: 1},
   tiradora:    {hp: 42,  atk: 7,  cd: 13, range: 120, spd: 60, r: 9,  see: 240, cost: [45, 0, 30], time: 140, at: 'guarderia', age: 2, mil: 1},
   soldado:     {hp: 180, atk: 15, cd: 13, range: 8,   spd: 46, r: 14, see: 200, cost: [100, 0, 60], time: 200, at: 'guarderia', age: 3, mil: 1},
+  // insectos especiales: los cría cualquier civilización en el criadero
+  ciempies:    {hp: 110, atk: 10, cd: 8,  range: 7,   spd: 88,  r: 12, see: 220, cost: [90, 20, 30],  time: 160, at: 'criadero', age: 2, mil: 1, esp: 1},
+  mantis:      {hp: 95,  atk: 26, cd: 14, range: 9,   spd: 62,  r: 13, see: 220, cost: [110, 0, 60],  time: 190, at: 'criadero', age: 2, mil: 1, esp: 1},
+  saltamontes: {hp: 90,  atk: 11, cd: 10, range: 7,   spd: 82,  r: 12, see: 220, cost: [80, 20, 20],  time: 150, at: 'criadero', age: 2, mil: 1, esp: 1, hop: 1},
+  bombardero:  {hp: 70,  atk: 13, cd: 18, range: 135, spd: 50,  r: 12, see: 240, cost: [90, 0, 70],   time: 200, at: 'criadero', age: 2, mil: 1, esp: 1, area: 36},
+  rinoceronte: {hp: 320, atk: 16, cd: 16, range: 9,   spd: 38,  r: 17, see: 200, cost: [150, 0, 90],  time: 260, at: 'criadero', age: 3, mil: 1, esp: 1},
+  mariquita:   {hp: 60,  atk: 0,  cd: 10, range: 6,   spd: 62,  r: 10, see: 200, cost: [70, 0, 40],   time: 150, at: 'criadero', age: 2, esp: 1, fly: 1, heal: 5},
+  pelotero:    {hp: 80,  atk: 3,  cd: 10, range: 6,   spd: 46,  r: 12, see: 190, cost: [90, 0, 20],   time: 140, at: 'criadero', age: 2, esp: 1, work: 1, carry: 30},
+  libelula:    {hp: 60,  atk: 5,  cd: 10, range: 7,   spd: 135, r: 11, see: 320, cost: [70, 0, 20],   time: 130, at: 'criadero', age: 2, mil: 1, esp: 1, fly: 1, scout: 1},
+  luciernaga:  {hp: 45,  atk: 2,  cd: 10, range: 6,   spd: 70,  r: 10, see: 430, cost: [50, 0, 20],   time: 120, at: 'criadero', age: 2, mil: 1, esp: 1, fly: 1, scout: 1},
 };
 const BUILDS = {
   nido:      {hp: 2400, r: 50, cost: [0, 0, 0],    time: 1,   see: 300, pop: 12, drop: 1, atk: 9, range: 190, cd: 10, age: 1},
 guarderia: {hp: 850,  r: 34, cost: [0, 100, 0],  time: 200, see: 180, pop: 8, age: 1}, // cada una es de un insecto y cría sus tropas
+  criadero:  {hp: 900,  r: 38, cost: [0, 150, 40], time: 260, see: 180, pop: 4, age: 2},
   almacen:   {hp: 500,  r: 26, cost: [0, 80, 0],   time: 150, see: 160, drop: 1, age: 1},
   cultivo:   {hp: 300,  r: 30, cost: [0, 70, 0],   time: 130, see: 120, age: 1},
   torre:     {hp: 700,  r: 22, cost: [0, 110, 40], time: 260, see: 280, atk: 11, range: 185, cd: 11, age: 2},
@@ -30,13 +41,17 @@ const EMP = {
   hormiga: {spd: 1,    hp: 1,    atk: 1,    cost: 0.93, carry: 12, bhp: 1,    batk: 1,   fly: 0, age: 1, home: 1},
   termita: {spd: 0.95, hp: 1.18, atk: 1,    cost: 1,    carry: 10, bhp: 1.35, batk: 1.3, fly: 0, age: 1, home: 1},
   avispa:  {spd: 1.32, hp: 0.85, atk: 1.25, cost: 1.15, carry: 10, bhp: 1,    batk: 1,   fly: 1, age: 2, no: {tiradora: 1}},
+  especial: {spd: 1,   hp: 1,    atk: 1,    cost: 1,    carry: 10, bhp: 1,    batk: 1,   fly: 0, age: 9, esp: 1},
   arana:   {spd: 0.9,  hp: 1.35, atk: 1.2,  cost: 1.4,  carry: 10, bhp: 1,    batk: 1,   fly: 0, age: 3, no: {tiradora: 1}},
 };
-const isSp = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(EMP, k);
+const isSp = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(EMP, k) && !EMP[k].esp;
+const isW = k => !!UNITS[k].work, flies = u => !!(EMP[u.sp].fly || UNITS[u.k].fly);
 const canTrain = (b, k) => UNITS[k].at === b.bk && !(EMP[b.sp].no || {})[k];
 // quién le gana a quién
-const VS = {guerrera: {tiradora: 1.7}, tiradora: {soldado: 2.2}, soldado: {guerrera: 1.4}, exploradora: {obrera: 1.6, constructora: 1.6, tiradora: 1.3}, obrera: {}, constructora: {}};
-const VS_B = {guerrera: 0.5, tiradora: 0.2, soldado: 1.9, obrera: 0.3, constructora: 0.3, exploradora: 0.2};
+const VS = {guerrera: {tiradora: 1.7}, tiradora: {soldado: 2.2, rinoceronte: 1.9, mantis: 1.3}, soldado: {guerrera: 1.4, saltamontes: 1.3},
+  ciempies: {obrera: 2, constructora: 2, pelotero: 2, tiradora: 1.4}, mantis: {soldado: 1.3, rinoceronte: 1.3}, saltamontes: {tiradora: 1.8, bombardero: 1.8}, bombardero: {guerrera: 1.3}, rinoceronte: {}, mariquita: {}, pelotero: {}, libelula: {}, luciernaga: {},
+  exploradora: {obrera: 1.6, constructora: 1.6, tiradora: 1.3}, obrera: {}, constructora: {}};
+const VS_B = {guerrera: 0.5, tiradora: 0.2, soldado: 1.9, obrera: 0.3, constructora: 0.3, exploradora: 0.2, ciempies: 0.4, mantis: 0.4, saltamontes: 0.5, bombardero: 0.8, rinoceronte: 3.6, mariquita: 0, pelotero: 0.3, libelula: 0.2, luciernaga: 0.1};
 const POP_MAX = 60, GATHER = 9, FARM_MAX = 3, Q_MAX = 5;
 
 function rnd(S) { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = S.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -44,7 +59,7 @@ const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const isB = e => e.bk !== undefined;
 const unitHp = (sp, k) => Math.round(UNITS[k].hp * EMP[sp].hp);
 const buildHp = (sp, k) => Math.round(BUILDS[k].hp * EMP[sp].bhp);
-const cost = (sp, k) => k === 'edad2' ? AGES[2].cost : k === 'edad3' ? AGES[3].cost : UNITS[k] ? UNITS[k].cost.map(c => Math.round(c * EMP[sp].cost)) : BUILDS[k].cost;
+const cost = (sp, k) => k === 'edad2' ? AGES[2].cost : k === 'edad3' ? AGES[3].cost : UNITS[k] ? UNITS[k].cost.map(c => Math.round(c * (UNITS[k].esp ? 1 : EMP[sp].cost))) : BUILDS[k].cost;
 const prodTime = k => k === 'edad2' ? AGES[2].time : k === 'edad3' ? AGES[3].time : UNITS[k].time;
 const canPay = (P, c) => P.res[0] >= c[0] && P.res[1] >= c[1] && P.res[2] >= c[2];
 const pay = (P, c, s) => { for (let i = 0; i < 3; i++) P.res[i] -= c[i] * s; };
@@ -85,7 +100,7 @@ function create(cfg) {
   const free = (x, y, r) => { for (let q = 0; q < 4; q++) { const [a, b] = rot(x, y, q); for (const s of spots) { const m = r + s[2] + 26; if (d2(a, b, s[0], s[1]) < m * m) return false; } if (q && d2(a, b, x, y) < (r * 2 + 30) * (r * 2 + 30)) return false; } return true; };
   const scatter = (cnt, r, fn) => { for (let i = 0, tr = 0; i < cnt && tr < 300; tr++) { const x = -(C - 60) + rnd(S) * (C - 60), y = -(C - 60) + rnd(S) * (C * 2 - 120) * 0.5; if (x > -30 || y > -30 || d2(x, y, bx, by) < 200 * 200 || !free(x, y, r)) continue; put4(x, y, r, fn(i)); i++; } };
   for (let i = 0, tr = 0; i < 3 && tr < 300; tr++) { const x = -(C - 90) + rnd(S) * (C - 90), y = -(C - 90) + rnd(S) * (C - 90); if (x > -70 || y > -70 || d2(x, y, bx, by) < 230 * 230 || !free(x, y, 62)) continue; wood(x, y, 10); i++; }
-  scatter(3, 22, i => node(0, 600, 2 + i % 2)); scatter(2, 26, () => node(2, 600, 0));
+  scatter(3, 22, i => node(0, 600, 2 + i)); scatter(2, 26, () => node(2, 600, 0));
   S.N.push({id: S.next++, rt: 2, x: C, y: C, am: 1800, mx: 1800, r: 40, art: 1});
   scatter(n <= 2 ? 4 : 6, 24, () => { const r = 18 + Math.floor(rnd(S) * 14); return (x, y) => S.K.push({x, y, r}); });
   const seat = n === 2 ? [0, 2] : [0, 1, 2, 3];
@@ -145,10 +160,10 @@ function apply(S, o, c, ev) {
         order(u, 'move', 0, x, y); u.am = c[4] && UNITS[u.k].mil ? 1 : 0;
       }); break;
     }
-    case 'a': { const t = get(S, c[2]); if (!t || t.o === undefined || !foe(S, o, t.o)) return; for (const u of mine(c[1])) order(u, 'attack', t.id, t.x, t.y); break; }
+    case 'a': { const t = get(S, c[2]); if (!t || t.o === undefined || !foe(S, o, t.o)) return; for (const u of mine(c[1])) order(u, UNITS[u.k].heal ? 'move' : 'attack', UNITS[u.k].heal ? 0 : t.id, t.x, t.y); break; }
     case 'g': {
       const t = get(S, c[2]); if (!t || !(t.rt !== undefined || (isB(t) && t.bk === 'cultivo' && t.o === o && t.dn))) return;
-      for (const u of mine(c[1])) if (u.k === 'obrera') gather(u, t); else order(u, 'move', 0, t.x, t.y); break;
+      for (const u of mine(c[1])) if (isW(u.k)) gather(u, t); else order(u, 'move', 0, t.x, t.y); break;
     }
     case 'r': { const t = own(c[2]); if (!t) return; for (const u of mine(c[1])) if (u.k === 'constructora') order(u, 'build', t.id, t.x, t.y); break; }
     case 'b': {
@@ -224,6 +239,9 @@ function stepUnit(S, u, ev) {
     const t = acquire(S, u, u.am ? Math.max(150, D.range + 50) : Math.max(110, D.range + 20));
     if (t) { const am = u.am, gx = u.tx, gy = u.ty; if (!am) { u.hx = u.x; u.hy = u.y; } order(u, 'attack', t.id, t.x, t.y); u.au = 1; if (am) { u.am = 1; u.gx = gx; u.gy = gy; } }
   }
+  if (D.heal && (S.t + u.id) % 10 === 0) { // cura a la compañera herida más cercana
+    const w = nearest(S.U, u.x, u.y, 100, e => e !== u && e.hp > 0 && !foe(S, u.o, e.o) && e.hp < unitHp(e.sp, e.k)); if (w) { w.hp = Math.min(unitHp(w.sp, w.k), w.hp + D.heal); u.hl = S.t; ev.push({t: 'heal', o: u.o, x: w.x, y: w.y}); }
+  }
   switch (u.od) {
     case 'move': if (walk(S, u, u.tx, u.ty, 2) || (u.sk > 12 && u.bd < 90) || u.sk > 60) idle(u); break;
     case 'attack': {
@@ -237,6 +255,7 @@ function stepUnit(S, u, ev) {
           let a = D.atk * E.atk * (P.age >= 3 ? 1.25 : 1) * (isB(t) ? VS_B[u.k] : VS[u.k][t.k] || 1);
           u.cd = D.cd; if (D.range > 50) ev.push({t: 'shot', o: u.o, sp: u.sp, x: u.x, y: u.y, x2: t.x, y2: t.y});
           hurt(S, u, t, a, ev);
+          if (D.area) for (const e of S.U) if (e !== t && e.hp > 0 && foe(S, u.o, e.o) && d2(e.x, e.y, t.x, t.y) < D.area * D.area) hurt(S, u, e, a * 0.5, ev);
         }
       } else if (u.sk > 25 && (S.t + u.id) % 5 === 0) { const nt = acquire(S, u, 150); if (nt) { u.tg = nt.id; u.bd = 1e9; } u.sk = 0; }
       break;
@@ -248,7 +267,7 @@ function stepUnit(S, u, ev) {
       if (farm && (S.t + u.id) % 10 === 0 && farmers(S, t) > FARM_MAX) { nextWork(S, u, 0, u.x, u.y); break; }
       u.g++;
       if (u.g >= (farm ? GATHER + 3 : GATHER)) { u.g = 0; u.c++; if (!farm) t.am--; }
-      if (u.c >= E.carry) { u.od = 'drop'; u.bd = 1e9; u.sk = 0; }
+      if (u.c >= (D.carry || E.carry)) { u.od = 'drop'; u.bd = 1e9; u.sk = 0; }
       break;
     }
     case 'drop': {
@@ -287,10 +306,10 @@ function stepBuild(S, b, ev) {
   else {
     if (popOf(S, b.o) >= capOf(S, b.o)) return; // espera a que haya espacio
     let dx = (b.rx || S.W / 2) - b.x, dy = (b.ry || S.W / 2) - b.y; const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const u = addUnit(S, b.o, k, b.x + dx / d * (D.r + 14) + (S.next % 5) - 2, b.y + dy / d * (D.r + 14) + (S.next % 7) - 3, b.sp);
+    const u = addUnit(S, b.o, k, b.x + dx / d * (D.r + 14) + (S.next % 5) - 2, b.y + dy / d * (D.r + 14) + (S.next % 7) - 3, UNITS[k].esp ? 'especial' : b.sp);
     if (b.rx || b.ry) {
       const t = b.rt ? get(S, b.rt) : null;
-      if (k === 'obrera' && t && (t.am > 0 || (t.bk === 'cultivo' && t.o === b.o && t.dn))) gather(u, t); else order(u, 'move', 0, b.rx, b.ry);
+      if (isW(k) && t && (t.am > 0 || (t.bk === 'cultivo' && t.o === b.o && t.dn))) gather(u, t); else order(u, 'move', 0, b.rx, b.ry);
     }
     ev.push({t: 'born', o: b.o, k, id: u.id});
   }
@@ -312,7 +331,7 @@ function collide(S) {
   }
   for (const u of S.U) {
     const r = UNITS[u.k].r;
-    if (!EMP[u.sp].fly) {
+    if (!flies(u) && !UNITS[u.k].hop) {
       const out = (e, R) => {
         const m = R + r, q = d2(u.x, u.y, e.x, e.y); if (q >= m * m) return;
         let dx = u.x - e.x, dy = u.y - e.y, d = Math.sqrt(q); if (d < 0.01) { dx = 1; dy = 0; d = 1; }
@@ -354,7 +373,7 @@ function hash(S) {
 function bot(S, o, lvl, mem) { // lvl 1 fácil, 2 normal
   const P = S.P[o], out = []; if (!P.alive || S.win >= 0) return out;
   const easy = lvl === 1, U = S.U.filter(u => u.o === o), B = S.B.filter(b => b.o === o), nido = B.find(b => b.bk === 'nido'); if (!nido) return out;
-  const W = U.filter(u => u.k === 'obrera'), X = U.filter(u => u.k === 'constructora'), A = U.filter(u => UNITS[u.k].mil && u.k !== 'exploradora'), cap = capOf(S, o);
+  const W = U.filter(u => u.k === 'obrera'), X = U.filter(u => u.k === 'constructora'), A = U.filter(u => UNITS[u.k].mil && !UNITS[u.k].scout), cap = capOf(S, o);
   const has = (k, done) => B.filter(b => b.bk === k && (!done || b.dn)).length, res = P.res.slice();
   const buy = (k, sp) => { const c = cost(sp || P.sp, k); if (res[0] < c[0] || res[1] < c[1] || res[2] < c[2]) return false; for (let i = 0; i < 3; i++) res[i] -= c[i]; return true; };
   // defensa
@@ -386,6 +405,7 @@ function bot(S, o, lvl, mem) { // lvl 1 fácil, 2 normal
     if ((!ng && W.length >= 6) || (U.length + 5 >= cap && cap < POP_MAX)) place('guarderia', nido.x, nido.y, pickSp());
     else if (has('cultivo') < 3 && W.length > 8 && !S.N.some(n => n.rt === 0 && d2(n.x, n.y, nido.x, nido.y) < 420 * 420)) place('cultivo', nido.x, nido.y);
     else if (has('almacen') < 3 && W.length > 7) { const n = spot(has('almacen') === 1 ? 2 : 1); if (n && !isB(n) && d2(n.x, n.y, nido.x, nido.y) > 150 * 150 && !B.some(b => b.bk === 'almacen' && d2(b.x, b.y, n.x, n.y) < 200 * 200)) place('almacen', n.x, n.y); }
+    else if (P.age >= 2 && !easy && !has('criadero') && A.length > 4) place('criadero', nido.x, nido.y);
     else if (P.age >= 2 && has('torre') < (easy ? 1 : 2)) place('torre', nido.x, nido.y);
   }
   // reina
@@ -401,6 +421,7 @@ function bot(S, o, lvl, mem) { // lvl 1 fácil, 2 normal
     let k = P.age >= 3 && A.filter(a => a.k === 'soldado').length < A.length * 0.35 ? 'soldado' : P.age >= 2 && Math.random() < 0.4 ? 'tiradora' : 'guerrera'; if (!canTrain(b, k)) k = 'guerrera';
     if (buy(k, b.sp)) out.push(['t', b.id, k]); else if (k !== 'guerrera' && res[2] < 60 && buy('guerrera', b.sp)) out.push(['t', b.id, 'guerrera']);
   }
+  for (const b of B) if (b.bk === 'criadero' && b.dn && !b.q.length && A.length < lim && U.length < cap && !saving) { const L = ['ciempies', 'mantis', 'saltamontes', 'bombardero', 'rinoceronte'].filter(k => UNITS[k].age <= P.age), k = L[Math.floor(Math.random() * L.length)]; if (buy(k)) out.push(['t', b.id, k]); }
   if (W.length > 6 && !U.some(u => u.k === 'exploradora') && !nido.q.length && !out.some(c => c[0] === 't' && c[1] === nido.id) && U.length < cap && buy('exploradora')) out.push(['t', nido.id, 'exploradora']);
   // exploradora y ataque
   for (const u of U) if (u.k === 'exploradora' && u.od === 'idle') out.push(['m', [u.id], 60 + Math.random() * (S.W - 120), 60 + Math.random() * (S.W - 120), 0]);
@@ -412,6 +433,6 @@ function bot(S, o, lvl, mem) { // lvl 1 fácil, 2 normal
   return out;
 }
 
-const api = {canTrain, isSp, TPS, UNITS, BUILDS, AGES, EMP, POP_MAX, Q_MAX, create, step, hash, clean, bot, cost, prodTime, canPay, canPlace, popOf, capOf, unitHp, buildHp, get, foe, isB, reindex: S => IDX.delete(S)};
+const api = {isW, flies, canTrain, isSp, TPS, UNITS, BUILDS, AGES, EMP, POP_MAX, Q_MAX, create, step, hash, clean, bot, cost, prodTime, canPay, canPlace, popOf, capOf, unitHp, buildHp, get, foe, isB, reindex: S => IDX.delete(S)};
 if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(typeof self !== 'undefined' ? self : this);
