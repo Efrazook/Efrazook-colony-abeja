@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Colonias: PVP con amigos</title>
 <meta property="og:title" content="Colonias: PVP con amigos">
-<meta property="og:description" content="Abejas, hormigas y termitas en un mismo mapa. Entra a mi sala y juguemos.">
+<meta property="og:description" content="Abejas, hormigas, termitas y más en un mismo mapa. Entra a mi sala y juguemos.">
 <style>
   :root{--miel:#f2a516;--miel2:#ffcf5a;--texto:#fff4dc;--suave:#d9c3a0;--verde:#8fd16a;--rojo:#ff6b5a;--borde:#7a5230;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
   *{box-sizing:border-box;min-width:0}
@@ -44,28 +44,31 @@
   /* partida */
   #game{position:fixed;inset:0}#cv{display:block;width:100%;height:100%;touch-action:none}
   .hud{position:absolute;z-index:4}
-  #top{left:max(8px,env(safe-area-inset-left));top:calc(8px + var(--st));display:flex;flex-direction:column;gap:4px;pointer-events:none}
-  .chip{background:#1d1108e0;border:1px solid #6b4526;border-radius:10px;padding:3px 9px;font-size:14px;font-weight:900;width:max-content;min-width:74px}
-  .chip small{font-weight:600;color:var(--suave);font-size:11px}.chip.low{border-color:var(--rojo);color:#ffb0a0}
-  #mini{right:max(8px,env(safe-area-inset-right));top:calc(8px + var(--st));width:116px;height:116px;border-radius:12px;border:2px solid #9a6a36;touch-action:none;background:#000}
-  #menuB{right:calc(max(8px,env(safe-area-inset-right)) + 124px);top:calc(8px + var(--st));width:40px;height:40px;border-radius:12px;border:1px solid var(--borde);background:#1d1108e0;font-size:19px}
-  #lagB{left:50%;transform:translateX(-50%);top:calc(130px + var(--st));background:#8a1a10;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;text-align:center}
+  /* barra de recursos de lado a lado, como tallada en madera con borde dorado */
+  #top{left:0;right:0;top:0;padding:calc(5px + var(--st)) max(54px,calc(50px + env(safe-area-inset-right))) 6px max(6px,env(safe-area-inset-left));display:flex;gap:4px;align-items:center;flex-wrap:nowrap;background:repeating-linear-gradient(90deg,#0000 0 34px,#0003 34px 36px),linear-gradient(#7a5230,#4a2e17 70%,#2e1a0b);border-bottom:3px solid #d9a441;box-shadow:0 3px 0 #1a0e06,0 6px 14px #0009;min-height:calc(46px + var(--st))}
+  .chip{background:#1a0e06cc;border:1px solid #d9a44188;border-radius:6px;padding:4px 7px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:inset 0 1px 3px #000}
+  .chip small{font-weight:600;color:var(--suave);font-size:10.5px}.chip.low{border-color:var(--rojo);color:#ffb0a0}.chip:last-child{margin-left:auto}
+  @media (max-width:430px){.chip{padding:4px 5px;font-size:12.5px}.chip small{font-size:9.5px}#top{gap:3px}}
+  #mini{right:max(4px,env(safe-area-inset-right));top:calc(56px + var(--st));width:132px;height:68px;touch-action:none;filter:drop-shadow(0 3px 6px #000a)}
+  @media (min-width:900px){#mini{width:264px;height:136px}.chip{font-size:16px;padding:5px 12px}}
+  #menuB{right:max(6px,env(safe-area-inset-right));top:calc(4px + var(--st));width:40px;height:38px;border-radius:6px;border:2px solid #d9a441;background:linear-gradient(#6b4526,#2e1a0b);font-size:18px;z-index:5}
+  #lagB{left:50%;transform:translateX(-50%);top:calc(64px + var(--st));background:#8a1a10;border-radius:12px;padding:7px 14px;font-size:14px;font-weight:800;text-align:center}
   #dock{left:0;right:0;bottom:0;padding:0 max(8px,env(safe-area-inset-right)) calc(8px + var(--sb)) max(8px,env(safe-area-inset-left));pointer-events:none;display:flex;flex-direction:column;gap:7px;align-items:center}
   #dock>*{pointer-events:auto;width:min(560px,100%)}
   #quick{display:flex;gap:7px;justify-content:space-between}
-  #quick button{position:relative;flex:1;max-width:92px;height:52px;border-radius:14px;border:2px solid #9a6a36;background:linear-gradient(#6b4526,#3b2616);font-size:11px;font-weight:800;box-shadow:0 3px 0 #1d1108;padding:0}
+  #quick button{position:relative;flex:1;max-width:92px;height:52px;border-radius:8px;border:2px solid #d9a441;background:linear-gradient(#7a5230,#3b2616);font-size:11px;font-weight:800;box-shadow:0 3px 0 #1d1108;padding:0}
   #quick button i{display:block;font-style:normal;font-size:20px;line-height:1.1}#quick .on{border-color:var(--miel2);background:linear-gradient(#a06a30,#6b4526)}
   #quick em{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--rojo);color:#fff;font-style:normal;font-size:12px;line-height:20px;padding:0 5px}
-  #panel{background:linear-gradient(#3b2616f5,#24160bf5);border:2px solid #9a6a36;border-radius:16px;padding:8px}
+  #panel{background:repeating-linear-gradient(90deg,#0000 0 46px,#0002 46px 48px),linear-gradient(#5e3d20f7,#2e1a0bf7);border:3px solid #d9a441;border-radius:8px;padding:8px;box-shadow:0 0 0 2px #1a0e06,0 8px 20px #000a}
   .ph{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;min-height:36px}.ph .t{flex:1}.ph small{display:block;font-weight:600;color:var(--suave);font-size:11.5px;line-height:1.25}
   .ph .x{width:40px;height:36px;border-radius:10px;border:1px solid var(--borde);background:#1d1108;font-size:15px;flex:0 0 auto}
   .cards{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:6px}.cards::-webkit-scrollbar{display:none}
-  .card{flex:1 0 66px;max-width:92px;background:linear-gradient(#7a5230,#3b2616);border:2px solid #9a6a36;border-radius:12px;padding:3px;font-size:10.5px;font-weight:800;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .card{flex:1 0 66px;max-width:92px;background:linear-gradient(#7a5230,#3b2616);border:2px solid #b8863a;border-radius:7px;padding:3px;font-size:10.5px;font-weight:800;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center}
   .card img{width:100%;height:44px;object-fit:cover;object-position:50% 25%;border-radius:8px}.card .em{height:44px;font-size:28px;line-height:44px}
   .card .c{color:var(--miel2);font-size:10.5px;margin-top:auto;padding-top:2px}.card.off{filter:grayscale(.9) brightness(.65)}.card.on{border-color:var(--miel2)}
   .q{display:flex;gap:5px;margin-top:6px;align-items:center;font-size:12px;color:var(--suave)}.q button{width:36px;height:36px;padding:0;border-radius:9px;border:1px solid var(--miel);background:#5a3820;overflow:hidden;font-size:18px;position:relative}.q img{width:100%;height:100%;object-fit:cover;display:block}
   .q .bar{flex:1;height:10px;background:#0008;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#8fd16a,#ffd23f)}
-  #toasts{left:50%;transform:translateX(-50%);top:calc(172px + var(--st));width:min(420px,90%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;z-index:7}
+  #toasts{left:50%;transform:translateX(-50%);top:calc(134px + var(--st));width:min(420px,90%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;z-index:7}
   .toast{background:#2a1a0ef0;border:1px solid var(--miel);border-radius:10px;padding:6px 12px;font-size:13px;text-align:center}.toast.bad{border-color:var(--rojo)}.toast.good{border-color:var(--verde)}
   .modal{position:fixed;inset:0;background:#000b;z-index:15;display:flex;align-items:center;justify-content:center;padding:14px}
   .modal .box{width:min(420px,100%);background:linear-gradient(#3b2616,#24160b);border:2px solid var(--miel);display:flex;flex-direction:column;gap:12px;max-height:90dvh;overflow:auto}
@@ -78,13 +81,14 @@
   <canvas id="cv"></canvas>
   <div id="top" class="hud"></div>
   <button id="menuB" class="hud" aria-label="Menú">☰</button>
-  <canvas id="mini" class="hud" width="232" height="232"></canvas>
+  <canvas id="mini" class="hud" width="264" height="136"></canvas>
   <div id="lagB" class="hud" hidden></div>
   <div id="toasts" class="hud"></div>
   <div id="dock" class="hud">
     <div id="quick">
       <button id="qHome"><i>🏠</i>Nido</button>
       <button id="qIdle"><i>💤</i>Sin tarea<em hidden></em></button>
+      <button id="qBuild"><i>🔨</i>Construir</button>
       <button id="qArmy"><i>⚔️</i>Ejército</button>
       <button id="qBox"><i>⬚</i>Marcar</button>
     </div>
@@ -96,7 +100,7 @@
   <a class="back" href="index.html">← Volver al juego</a>
   <div class="logo">Colonias<span>⚔️ PVP con amigos</span></div>
   <div class="box"><h3>Tu nombre</h3><input id="nameIn" maxlength="14" placeholder="Escribe tu nombre" autocomplete="off"></div>
-  <div class="box"><h3>Tu imperio</h3><div class="emps" id="emps"></div><p class="note" id="empNote"></p></div>
+  <div class="box"><h3>Tu civilización</h3><div class="emps" id="emps"></div><p class="note" id="empNote"></p></div>
   <button class="go" id="mkB">Crear sala</button>
   <div class="box"><h3>¿Un amigo ya creó la sala?</h3><div class="row"><input id="codeIn" maxlength="5" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sm" id="joinB" style="height:48px;font-size:16px;padding:0 18px">Entrar</button></div></div>
   <div id="msg"></div>
@@ -104,9 +108,11 @@
   <details class="box"><summary>❓ ¿Cómo se juega?</summary><ul>
     <li><b>Ganar</b>: destruye el nido de los demás. Si cae la reina, cae toda su colonia.</li>
     <li><b>Tocar</b>: toca un bicho tuyo y luego un sitio de comida, un enemigo o el suelo. Dos toques seguidos eligen a todos los de ese tipo que se ven.</li>
-    <li><b>Recursos</b>: 🍎 comida para criar, 🪵 material para construir, 💧 rocío para tropas fuertes y para avanzar de edad.</li>
-    <li><b>Construir</b>: elige obreras y toca un edificio. Las guarderías te dejan tener más población.</li>
-    <li><b>Edades</b>: toca tu nido para avanzar. La Edad II abre tiradoras y torres. La Edad III abre los soldados gigantes.</li>
+    <li><b>Recursos</b>: 🍎 comida para criar, 🪵 madera de los árboles para construir, 💧 agua para tropas fuertes y para avanzar de edad.</li>
+    <li><b>Construir</b>: cría una constructora en tu nido, tócala y elige el edificio. Con madera haces guarderías, y de ellas salen tus guerreras.</li>
+    <li><b>Tú mandas</b>: nadie trabaja ni sale solo. Las recolectoras juntan lo que les pidas, las constructoras construyen y las exploradoras van a donde las mandes. Tus tropas solo se defienden.</li>
+    <li><b>Otros insectos</b>: eliges una civilización, pero puedes hacer guarderías de otros insectos y sumarlos a tu ejército. Más adelante, también avispas y arañas.</li>
+    <li><b>Edades</b>: toca tu nido para avanzar. La Edad II abre tiradoras, torres y avispas. La Edad III abre los soldados gigantes y las arañas.</li>
     <li><b>Quién gana a quién</b>: la guerrera alcanza a la tiradora, la tiradora derriba al soldado y el soldado aplasta a la guerrera y a los edificios.</li>
     <li><b>Mapa</b>: arrastra para moverte, pellizca para acercar y toca el mapa pequeño para saltar.</li>
   </ul></details>
@@ -116,7 +122,7 @@
   <button class="back" id="leaveB">← Salir de la sala</button>
   <div class="box" id="codeBox"><h3 style="text-align:center">Código de la sala</h3><div class="code" id="codeTx"></div><button class="go alt" id="shareB" style="margin-top:8px">📲 Invitar amigos</button></div>
   <div><div id="slots"></div></div>
-  <div class="box"><h3>Tu imperio</h3><div class="emps" id="emps2"></div></div>
+  <div class="box"><h3>Tu civilización</h3><div class="emps" id="emps2"></div></div>
   <div class="box"><h3>Mapa</h3><div class="maps" id="maps"></div></div>
   <div id="lmsg" style="text-align:center;font-size:14px;color:var(--suave)"></div>
   <button class="go red" id="startB">¡Comenzar!</button>
@@ -125,9 +131,10 @@
 <div class="modal" id="menuM" hidden><div class="box"><h2>Menú</h2><div id="mList"></div><button class="go" id="mBack">Seguir jugando</button><button class="go red" id="mQuit">Rendirme</button></div></div>
 <div class="modal" id="endM" hidden><div class="box"><h2 id="eT"></h2><div id="eS" style="text-align:center;font-size:14px"></div><table id="eTab"></table><button class="go" id="eAgain">Revancha</button><button class="go alt" id="eSee">Ver el mapa</button><button class="go alt" id="eOut">Salir</button></div></div>
 
-<script src="pvp/peerjs.min.js?v=2"></script>
-<script src="pvp/sim.js?v=2"></script>
-<script src="pvp/red.js?v=2"></script>
-<script src="pvp/juego.js?v=2"></script>
+<script src="pvp/peerjs.min.js?v=3"></script>
+<script src="pvp/sim.js?v=3"></script>
+<script src="pvp/red.js?v=3"></script>
+<script src="pvp/arte.js?v=3"></script>
+<script src="pvp/juego.js?v=3"></script>
 </body>
 </html>
