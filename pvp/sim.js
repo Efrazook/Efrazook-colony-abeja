@@ -1,0 +1,416 @@
+// ======================================================================
+//  PVP: reglas de la partida.
+//  Todos los teléfonos corren esta misma simulación con las mismas órdenes, así que debe dar
+//  EXACTAMENTE lo mismo en todos. Por eso aquí solo se usa + - * / y Math.sqrt
+//  (nada de Math.random, sin, cos, hypot, pow ni fechas).
+// ======================================================================
+(function (root) {
+'use strict';
+const TPS = 10; // pasos por segundo
+// recursos: 0 comida, 1 material, 2 rocío
+const UNITS = {
+  obrera:      {hp: 40,  atk: 3,  cd: 10, range: 6,   spd: 58, r: 9,  see: 190, cost: [50, 0, 0],  time: 110, at: 'nido', age: 1},
+  exploradora: {hp: 50,  atk: 4,  cd: 10, range: 6,   spd: 98, r: 9,  see: 300, cost: [45, 15, 0], time: 110, at: 'nido', age: 1, mil: 1},
+  guerrera:    {hp: 75,  atk: 8,  cd: 10, range: 6,   spd: 64, r: 10, see: 210, cost: [60, 25, 0], time: 130, at: 'cuartel', age: 1, mil: 1},
+  tiradora:    {hp: 42,  atk: 7,  cd: 13, range: 120, spd: 60, r: 9,  see: 240, cost: [45, 0, 30], time: 140, at: 'cuartel', age: 2, mil: 1},
+  soldado:     {hp: 180, atk: 15, cd: 13, range: 8,   spd: 46, r: 14, see: 200, cost: [100, 0, 60], time: 200, at: 'cuartel', age: 3, mil: 1},
+};
+const BUILDS = {
+  nido:      {hp: 2400, r: 50, cost: [0, 0, 0],    time: 1,   see: 300, pop: 10, drop: 1, atk: 9, range: 190, cd: 10, age: 1},
+  guarderia: {hp: 450,  r: 26, cost: [0, 60, 0],   time: 150, see: 140, pop: 8, age: 1},
+  almacen:   {hp: 500,  r: 26, cost: [0, 80, 0],   time: 150, see: 160, drop: 1, age: 1},
+  cultivo:   {hp: 300,  r: 30, cost: [0, 70, 0],   time: 130, see: 120, age: 1},
+  cuartel:   {hp: 900,  r: 34, cost: [0, 150, 0],  time: 260, see: 180, age: 1},
+  torre:     {hp: 700,  r: 22, cost: [0, 110, 40], time: 260, see: 280, atk: 11, range: 185, cd: 11, age: 2},
+};
+const AGES = [null, null, {cost: [300, 120, 0], time: 400}, {cost: [450, 200, 200], time: 550}];
+// ventajas de cada imperio (multiplicadores)
+const EMP = {
+  abeja:   {spd: 1.2,  hp: 0.97, cost: 1,   carry: 10, bhp: 1,    batk: 1,   fly: 1},
+  hormiga: {spd: 1,    hp: 1,   cost: 0.93, carry: 12, bhp: 1,    batk: 1,   fly: 0},
+  termita: {spd: 0.95, hp: 1.18, cost: 1,   carry: 10, bhp: 1.35, batk: 1.3, fly: 0},
+};
+// quién le gana a quién
+const VS = {guerrera: {tiradora: 1.7}, tiradora: {soldado: 2.2}, soldado: {guerrera: 1.4}, exploradora: {obrera: 1.6, tiradora: 1.3}, obrera: {}};
+const VS_B = {guerrera: 0.5, tiradora: 0.2, soldado: 1.9, obrera: 0.3, exploradora: 0.2};
+const POP_MAX = 60, GATHER = 9, FARM_MAX = 3, Q_MAX = 5;
+
+function rnd(S) { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = S.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+const isB = e => e.bk !== undefined;
+const unitHp = (sp, k) => Math.round(UNITS[k].hp * EMP[sp].hp);
+const buildHp = (sp, k) => Math.round(BUILDS[k].hp * EMP[sp].bhp);
+const cost = (sp, k) => k === 'edad2' ? AGES[2].cost : k === 'edad3' ? AGES[3].cost : UNITS[k] ? UNITS[k].cost.map(c => Math.round(c * EMP[sp].cost)) : BUILDS[k].cost;
+const prodTime = k => k === 'edad2' ? AGES[2].time : k === 'edad3' ? AGES[3].time : UNITS[k].time;
+const canPay = (P, c) => P.res[0] >= c[0] && P.res[1] >= c[1] && P.res[2] >= c[2];
+const pay = (P, c, s) => { for (let i = 0; i < 3; i++) P.res[i] -= c[i] * s; };
+
+// ids -> objeto. Va fuera del estado para no viajar por la red.
+const IDX = new WeakMap();
+function index(S) { let m = IDX.get(S); if (!m) { m = new Map(); for (const u of S.U) m.set(u.id, u); for (const b of S.B) m.set(b.id, b); for (const n of S.N) m.set(n.id, n); IDX.set(S, m); } return m; }
+const get = (S, id) => index(S).get(id);
+
+function addUnit(S, o, k, x, y) {
+  const u = {id: S.next++, o, k, x, y, hp: unitHp(S.P[o].sp, k), od: 'idle', tx: x, ty: y, tg: 0, hx: x, hy: y, au: 0, am: 0, c: 0, ct: 0, cd: 0, ln: 0, sk: 0, bd: 0, g: 0};
+  S.U.push(u); index(S).set(u.id, u); return u;
+}
+function addBuild(S, o, k, x, y, done) {
+  const hp = buildHp(S.P[o].sp, k);
+  const b = {id: S.next++, o, bk: k, x, y, hp: done ? hp : Math.round(hp * 0.1), dn: done ? 1 : 0, pr: 0, q: [], qt: 0, cd: 0, rx: 0, ry: 0, rt: 0};
+  S.B.push(b); index(S).set(b.id, b); return b;
+}
+// giro de k cuartos de vuelta alrededor del centro: así todos los inicios son iguales
+function rot(x, y, k) { for (; k > 0; k--) { const t = x; x = -y; y = t; } return [x, y]; }
+
+function create(cfg) {
+  const n = cfg.players.length, W = n <= 2 ? 1500 : 1900, C = W / 2;
+  const S = {v: 1, t: 0, seed: cfg.seed | 0, rng: cfg.seed | 0, W, map: cfg.map || 'hormiga', next: 1, win: -1, P: [], U: [], B: [], N: [], K: []};
+  for (const p of cfg.players) S.P.push({name: String(p.name), sp: EMP[p.sp] ? p.sp : 'abeja', team: p.team | 0, col: p.col | 0, bot: p.bot | 0, res: [200, 220, 0], age: 1, alive: 1, kills: 0, lost: 0, got: 0});
+  const base = [-W * 0.33, -W * 0.33], spots = [];
+  const put4 = (x, y, r, fn) => { spots.push([x, y, r]); for (let q = 0; q < 4; q++) { const [a, b] = rot(x, y, q); fn(C + a, C + b); } };
+  const node = (rt, am, art) => (x, y) => { const e = {id: S.next++, rt, x, y, am, mx: am, r: 20, art}; S.N.push(e); };
+  const bx = base[0], by = base[1];
+  spots.push([bx, by, 95]);
+  // sitios seguros al lado del nido
+  put4(bx + 120, by - 40, 22, node(0, 500, 0)); put4(bx + 135, by + 15, 22, node(0, 500, 1));
+  put4(bx - 45, by + 130, 22, node(1, 600, 0)); put4(bx + 15, by + 145, 22, node(1, 600, 0));
+  put4(bx + 170, by + 165, 22, node(2, 350, 0));
+  // el resto del cuarto de mapa, al azar pero igual para los cuatro lados
+  const free = (x, y, r) => { for (let q = 0; q < 4; q++) { const [a, b] = rot(x, y, q); for (const s of spots) { const m = r + s[2] + 26; if (d2(a, b, s[0], s[1]) < m * m) return false; } if (q && d2(a, b, x, y) < (r * 2 + 30) * (r * 2 + 30)) return false; } return true; };
+  const scatter = (cnt, r, fn) => { for (let i = 0, tr = 0; i < cnt && tr < 300; tr++) { const x = -(C - 60) + rnd(S) * (C - 60), y = -(C - 60) + rnd(S) * (C * 2 - 120) * 0.5; if (x > -30 || y > -30 || d2(x, y, bx, by) < 200 * 200 || !free(x, y, r)) continue; put4(x, y, r, fn(i)); i++; } };
+  scatter(3, 22, i => node(0, 600, 2 + i % 2)); scatter(3, 22, i => node(1, 700, 1)); scatter(2, 22, () => node(2, 500, 0));
+  S.N.push({id: S.next++, rt: 2, x: C, y: C, am: 1500, mx: 1500, r: 34, art: 1});
+  scatter(n <= 2 ? 4 : 6, 24, () => { const r = 18 + Math.floor(rnd(S) * 14); return (x, y) => S.K.push({x, y, r}); });
+  const seat = n === 2 ? [0, 2] : [0, 1, 2, 3];
+  S.P.forEach((p, i) => {
+    const [a, b] = rot(bx, by, seat[i]), x = C + a, y = C + b;
+    p.bx = x; p.by = y;
+    addBuild(S, i, 'nido', x, y, 1);
+    for (let k = 0; k < 4; k++) { const [ox, oy] = rot(70, -25 + k * 18, seat[i]); addUnit(S, i, 'obrera', x + ox, y + oy); }
+    const [ex, ey] = rot(75, 75, seat[i]); addUnit(S, i, 'exploradora', x + ex, y + ey);
+  });
+  IDX.delete(S);
+  return S;
+}
+
+function popOf(S, o) { let n = 0; for (const u of S.U) if (u.o === o) n++; return n; }
+function capOf(S, o) { let n = 0; for (const b of S.B) if (b.o === o && b.dn) n += BUILDS[b.bk].pop || 0; return Math.min(POP_MAX, n); }
+const foe = (S, a, b) => S.P[a].team !== S.P[b].team;
+function canPlace(S, o, k, x, y) {
+  const D = BUILDS[k], r = D.r;
+  if (x < r + 10 || y < r + 10 || x > S.W - r - 10 || y > S.W - r - 10) return false;
+  for (const b of S.B) { const m = r + BUILDS[b.bk].r + 26; if (d2(x, y, b.x, b.y) < m * m) return false; }
+  for (const n of S.N) { const m = r + n.r + 12; if (d2(x, y, n.x, n.y) < m * m) return false; }
+  for (const n of S.K) { const m = r + n.r + 8; if (d2(x, y, n.x, n.y) < m * m) return false; }
+  return true;
+}
+
+// ----- órdenes -----
+// deja pasar solo órdenes bien formadas (llegan de otros teléfonos)
+function clean(c) {
+  if (!Array.isArray(c) || typeof c[0] !== 'string') return null;
+  const int = v => Number.isSafeInteger(v), num = v => typeof v === 'number' && Number.isFinite(v) && v >= -100 && v < 10000;
+  const ids = v => Array.isArray(v) && v.length > 0 && v.length <= POP_MAX && v.every(int);
+  switch (c[0]) {
+    case 'm': return ids(c[1]) && num(c[2]) && num(c[3]) ? ['m', c[1], Math.round(c[2]), Math.round(c[3]), c[4] ? 1 : 0] : null;
+    case 'a': case 'g': case 'r': return ids(c[1]) && int(c[2]) ? [c[0], c[1], c[2]] : null;
+    case 'b': return ids(c[1]) && Object.prototype.hasOwnProperty.call(BUILDS, c[2]) && c[2] !== 'nido' && num(c[3]) && num(c[4]) ? ['b', c[1], c[2], Math.round(c[3]), Math.round(c[4])] : null;
+    case 't': return int(c[1]) && (Object.prototype.hasOwnProperty.call(UNITS, c[2]) || c[2] === 'edad2' || c[2] === 'edad3') ? ['t', c[1], c[2]] : null;
+    case 'x': return int(c[1]) && int(c[2]) ? ['x', c[1], c[2]] : null;
+    case 'p': return int(c[1]) && num(c[2]) && num(c[3]) ? ['p', c[1], Math.round(c[2]), Math.round(c[3]), int(c[4]) ? c[4] : 0] : null;
+    case 's': return ids(c[1]) ? ['s', c[1]] : null;
+    case 'gg': return ['gg'];
+  }
+  return null;
+}
+function order(u, od, tg, x, y) { u.od = od; u.tg = tg || 0; if (x !== undefined) { u.tx = x; u.ty = y; } u.au = 0; u.am = 0; u.sk = 0; u.bd = 1e9; }
+function idle(u) { u.od = 'idle'; u.tg = 0; u.hx = u.x; u.hy = u.y; u.au = 0; u.am = 0; }
+function gather(u, n) { order(u, 'gather', n.id, n.x, n.y); u.ln = n.id; const rt = isB(n) ? 0 : n.rt; if (u.ct !== rt) { u.c = 0; u.ct = rt; } }
+function apply(S, o, c, ev) {
+  const P = S.P[o]; if (!P || !P.alive || S.win >= 0) return;
+  const mine = ids => { const out = [], seen = new Set(); for (const i of ids) { const u = get(S, i); if (u && u.k && u.o === o && !seen.has(i)) { seen.add(i); out.push(u); } } return out; };
+  const own = id => { const b = get(S, id); return b && isB(b) && b.o === o ? b : null; };
+  switch (c[0]) {
+    case 'm': {
+      const us = mine(c[1]), n = us.length; let w = 1; while (w * w < n) w++;
+      us.forEach((u, i) => {
+        const col = i % w, row = Math.floor(i / w), rows = Math.ceil(n / w), g = 25;
+        const x = Math.max(12, Math.min(S.W - 12, c[2] + (col - (w - 1) / 2) * g)), y = Math.max(12, Math.min(S.W - 12, c[3] + (row - (rows - 1) / 2) * g));
+        order(u, 'move', 0, x, y); u.am = c[4] && UNITS[u.k].mil ? 1 : 0;
+      }); break;
+    }
+    case 'a': { const t = get(S, c[2]); if (!t || t.o === undefined || !foe(S, o, t.o)) return; for (const u of mine(c[1])) order(u, 'attack', t.id, t.x, t.y); break; }
+    case 'g': {
+      const t = get(S, c[2]); if (!t || !(t.rt !== undefined || (isB(t) && t.bk === 'cultivo' && t.o === o && t.dn))) return;
+      for (const u of mine(c[1])) if (u.k === 'obrera') gather(u, t); else order(u, 'move', 0, t.x, t.y); break;
+    }
+    case 'r': { const t = own(c[2]); if (!t) return; for (const u of mine(c[1])) if (u.k === 'obrera') order(u, 'build', t.id, t.x, t.y); break; }
+    case 'b': {
+      const us = mine(c[1]).filter(u => u.k === 'obrera'), D = BUILDS[c[2]], co = cost(P.sp, c[2]);
+      if (!us.length || P.age < D.age || !canPay(P, co) || !canPlace(S, o, c[2], c[3], c[4])) { ev.push({t: 'no', o}); return; }
+      pay(P, co, 1); const b = addBuild(S, o, c[2], c[3], c[4], 0);
+      for (const u of us) order(u, 'build', b.id, b.x, b.y); break;
+    }
+    case 't': {
+      const b = own(c[1]), k = c[2]; if (!b || !b.dn || b.q.length >= Q_MAX) return;
+      if (k === 'edad2' || k === 'edad3') { const a = k === 'edad2' ? 2 : 3; if (b.bk !== 'nido' || P.age !== a - 1 || b.q.includes(k)) return; }
+      else if (UNITS[k].at !== b.bk || P.age < UNITS[k].age) return;
+      const co = cost(P.sp, k); if (!canPay(P, co)) return;
+      pay(P, co, 1); b.q.push(k); break;
+    }
+    case 'x': { const b = own(c[1]); if (!b || c[2] < 0 || c[2] >= b.q.length) return; pay(P, cost(P.sp, b.q[c[2]]), -1); b.q.splice(c[2], 1); if (c[2] === 0) b.qt = 0; break; }
+    case 'p': { const b = own(c[1]); if (!b) return; b.rx = c[2]; b.ry = c[3]; b.rt = c[4]; break; }
+    case 's': for (const u of mine(c[1])) idle(u); break;
+    case 'gg': fall(S, o, ev); break;
+  }
+}
+
+// cae la reina, cae la colonia
+function fall(S, o, ev) {
+  const P = S.P[o]; if (!P.alive) return;
+  P.alive = 0; ev.push({t: 'fall', o});
+  for (const u of S.U) if (u.o === o) u.hp = 0;
+  for (const b of S.B) if (b.o === o) b.hp = 0;
+  const teams = new Set(); for (const p of S.P) if (p.alive) teams.add(p.team);
+  if (teams.size <= 1) S.win = teams.size ? [...teams][0] : 99;
+}
+function hurt(S, src, t, dmg, ev) {
+  if (t.hp <= 0) return;
+  t.hp -= dmg; ev.push({t: 'hit', o: t.o, by: src.o, x: t.x, y: t.y, b: isB(t) ? 1 : 0});
+  if (t.hp <= 0) {
+    S.P[src.o].kills++; S.P[t.o].lost++; ev.push({t: 'die', id: t.id, o: t.o, x: t.x, y: t.y, k: t.k || t.bk, b: isB(t) ? 1 : 0});
+    if (t.bk === 'nido') fall(S, t.o, ev);
+  } else if (!isB(t) && UNITS[t.k].mil && t.od === 'idle' && src.hp > 0) { order(t, 'attack', src.id, src.x, src.y); t.au = 1; }
+}
+const rad = e => isB(e) ? BUILDS[e.bk].r : e.k ? UNITS[e.k].r : e.r;
+
+// camina hacia (x,y); true si llegó a distancia `stop`
+function walk(S, u, x, y, stop) {
+  const dx = x - u.x, dy = y - u.y, d = Math.sqrt(dx * dx + dy * dy);
+  if (d <= stop + 0.01) return true;
+  const E = EMP[S.P[u.o].sp], sp = Math.min(UNITS[u.k].spd * E.spd / TPS, d - stop);
+  u.x += dx / d * sp; u.y += dy / d * sp;
+  // ¿sigue avanzando? (para no empujar eternamente en un tumulto)
+  if (d < u.bd - 2) { u.bd = d; u.sk = 0; } else u.sk++;
+  return false;
+}
+function nearest(arr, x, y, max, ok) { let best = null, bd = max * max; for (const e of arr) { const d = d2(x, y, e.x, e.y); if (d < bd && ok(e)) { bd = d; best = e; } } return best; }
+function farmers(S, b) { let n = 0; for (const u of S.U) if (u.od === 'gather' && u.tg === b.id && d2(u.x, u.y, b.x, b.y) < 60 * 60) n++; return n; }
+const dropFor = (S, u) => nearest(S.B, u.x, u.y, 1e5, b => b.o === u.o && b.dn && BUILDS[b.bk].drop);
+function nextWork(S, u, rt, x, y) {
+  const n = nearest(S.N, x, y, 420, e => e.rt === rt && e.am > 0); if (n) { gather(u, n); return; }
+  if (rt === 0) { const f = nearest(S.B, x, y, 500, b => b.o === u.o && b.bk === 'cultivo' && b.dn && farmers(S, b) < FARM_MAX); if (f) { gather(u, f); return; } }
+  idle(u);
+}
+function acquire(S, u, range) {
+  const t = nearest(S.U, u.x, u.y, range, e => e.hp > 0 && foe(S, u.o, e.o)); if (t) return t;
+  return nearest(S.B, u.x, u.y, range + 40, e => e.hp > 0 && foe(S, u.o, e.o));
+}
+function endFight(u) {
+  if (u.am) { const x = u.gx, y = u.gy; order(u, 'move', 0, x, y); u.am = 1; }
+  else if (u.au) order(u, 'move', 0, u.hx, u.hy);
+  else idle(u);
+}
+
+function stepUnit(S, u, ev) {
+  const D = UNITS[u.k], P = S.P[u.o], E = EMP[P.sp];
+  if (u.cd > 0) u.cd--;
+  if (D.mil && (u.od === 'idle' || (u.od === 'move' && u.am)) && (S.t + u.id) % 4 === 0) {
+    const t = acquire(S, u, Math.max(150, D.range + 50));
+    if (t) { const am = u.am, gx = u.tx, gy = u.ty; if (!am) { u.hx = u.x; u.hy = u.y; } order(u, 'attack', t.id, t.x, t.y); u.au = 1; if (am) { u.am = 1; u.gx = gx; u.gy = gy; } }
+  }
+  switch (u.od) {
+    case 'move': if (walk(S, u, u.tx, u.ty, 2) || (u.sk > 12 && u.bd < 90) || u.sk > 60) idle(u); break;
+    case 'attack': {
+      const t = get(S, u.tg);
+      if (!t || t.hp <= 0) { const nt = D.mil ? acquire(S, u, 170) : null; if (nt) { u.tg = nt.id; u.bd = 1e9; u.sk = 0; } else endFight(u); break; }
+      if (u.au && !u.am && d2(u.x, u.y, u.hx, u.hy) > 300 * 300) { endFight(u); break; }
+      const reach = D.range + D.r + rad(t);
+      if (walk(S, u, t.x, t.y, reach)) {
+        u.bd = 1e9; u.sk = 0;
+        if (u.cd <= 0) {
+          let a = D.atk * (P.age >= 3 ? 1.25 : 1) * (isB(t) ? VS_B[u.k] : VS[u.k][t.k] || 1);
+          u.cd = D.cd; if (D.range > 50) ev.push({t: 'shot', o: u.o, x: u.x, y: u.y, x2: t.x, y2: t.y});
+          hurt(S, u, t, a, ev);
+        }
+      } else if (u.sk > 25 && (S.t + u.id) % 5 === 0) { const nt = acquire(S, u, 150); if (nt) { u.tg = nt.id; u.bd = 1e9; } u.sk = 0; }
+      break;
+    }
+    case 'gather': {
+      const t = get(S, u.tg), farm = t && isB(t);
+      if (!t || (farm ? t.hp <= 0 || !t.dn : t.am <= 0)) { if (u.c > 0) { u.od = 'drop'; u.bd = 1e9; } else nextWork(S, u, u.ct, u.tx, u.ty); break; }
+      if (!walk(S, u, t.x, t.y, farm ? 18 : t.r + D.r + 3) && !(u.sk > 15 && u.bd < t.r + 40)) break;
+      if (farm && (S.t + u.id) % 10 === 0 && farmers(S, t) > FARM_MAX) { nextWork(S, u, 0, u.x, u.y); break; }
+      u.g++;
+      if (u.g >= (farm ? GATHER + 3 : GATHER)) { u.g = 0; u.c++; if (!farm) t.am--; }
+      if (u.c >= E.carry) { u.od = 'drop'; u.bd = 1e9; u.sk = 0; }
+      break;
+    }
+    case 'drop': {
+      const b = dropFor(S, u); if (!b) { idle(u); break; }
+      if (!walk(S, u, b.x, b.y, rad(b) + D.r + 3)) break;
+      P.res[u.ct] += u.c; P.got += u.c; u.c = 0;
+      const n = get(S, u.ln); if (n && (isB(n) ? n.hp > 0 : n.am > 0)) gather(u, n); else nextWork(S, u, u.ct, u.tx, u.ty);
+      break;
+    }
+    case 'build': {
+      const b = get(S, u.tg); if (!b || b.hp <= 0) { idle(u); break; }
+      const K = BUILDS[b.bk], mx = buildHp(P.sp, b.bk);
+      if (!walk(S, u, b.x, b.y, K.r + D.r + 4) && !(u.sk > 15 && u.bd < K.r + 40)) break;
+      if (!b.dn) { b.pr++; b.hp = Math.min(mx, b.hp + mx * 0.9 / K.time); if (b.pr >= K.time) { b.dn = 1; ev.push({t: 'built', o: u.o, k: b.bk, x: b.x, y: b.y}); } }
+      else if (b.hp < mx) b.hp = Math.min(mx, b.hp + 1.5);
+      if (b.dn && (b.pr >= K.time ? b.hp >= mx - 1 || b.pr === K.time : b.hp >= mx)) {
+        b.pr = K.time + 1;
+        for (const w of S.U) if (w.od === 'build' && w.tg === b.id) {
+          if (b.bk === 'cultivo') { gather(w, b); continue; }
+          const nb = nearest(S.B, w.x, w.y, 300, e => e.o === w.o && !e.dn && e.hp > 0); if (nb) { order(w, 'build', nb.id, nb.x, nb.y); continue; }
+          const ln = get(S, w.ln);
+          if (b.bk === 'almacen') { const n = nearest(S.N, b.x, b.y, 220, e => e.am > 0); if (n) { gather(w, n); continue; } }
+          if (ln && (isB(ln) ? ln.hp > 0 : ln.am > 0)) gather(w, ln); else idle(w);
+        }
+      }
+      break;
+    }
+  }
+}
+function stepBuild(S, b, ev) {
+  const D = BUILDS[b.bk], P = S.P[b.o]; if (!b.dn || b.hp <= 0) return;
+  if (b.cd > 0) b.cd--;
+  if (D.atk && b.cd <= 0) {
+    const t = nearest(S.U, b.x, b.y, D.range, e => e.hp > 0 && foe(S, b.o, e.o));
+    if (t) { b.cd = D.cd; ev.push({t: 'shot', o: b.o, x: b.x, y: b.y - D.r * 0.5, x2: t.x, y2: t.y}); hurt(S, b, t, D.atk * EMP[P.sp].batk * (P.age >= 3 ? 1.25 : 1), ev); }
+  }
+  if (!b.q.length) return;
+  const k = b.q[0], T = prodTime(k);
+  if (b.qt < T) b.qt++;
+  if (b.qt < T) return;
+  if (k === 'edad2' || k === 'edad3') { P.age = k === 'edad2' ? 2 : 3; ev.push({t: 'age', o: b.o, a: P.age}); }
+  else {
+    if (popOf(S, b.o) >= capOf(S, b.o)) return; // espera a que haya espacio
+    let dx = (b.rx || S.W / 2) - b.x, dy = (b.ry || S.W / 2) - b.y; const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const u = addUnit(S, b.o, k, b.x + dx / d * (D.r + 14) + (S.next % 5) - 2, b.y + dy / d * (D.r + 14) + (S.next % 7) - 3);
+    if (b.rx || b.ry) {
+      const t = b.rt ? get(S, b.rt) : null;
+      if (k === 'obrera' && t && (t.am > 0 || (t.bk === 'cultivo' && t.o === b.o && t.dn))) gather(u, t); else order(u, 'move', 0, b.rx, b.ry);
+    }
+    ev.push({t: 'born', o: b.o, k, id: u.id});
+  }
+  b.q.shift(); b.qt = 0;
+}
+// separa a los bichos amontonados y rodea edificios y piedras
+function collide(S) {
+  const G = 32, cells = new Map();
+  for (const u of S.U) { const k = Math.floor(u.x / G) * 1000 + Math.floor(u.y / G); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(u); }
+  for (const u of S.U) {
+    const cx = Math.floor(u.x / G), cy = Math.floor(u.y / G), r = UNITS[u.k].r, work = u.od === 'gather' || u.od === 'drop' || u.od === 'build';
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = cells.get((cx + i) * 1000 + cy + j); if (a) for (const w of a) {
+      if (w.id <= u.id) continue;
+      const m = (r + UNITS[w.k].r) * (work || w.od === 'gather' || w.od === 'drop' ? 0.55 : 0.95), q = d2(u.x, u.y, w.x, w.y);
+      if (q >= m * m) continue;
+      let dx = u.x - w.x, dy = u.y - w.y, d = Math.sqrt(q); if (d < 0.01) { dx = u.id % 2 ? 1 : -1; dy = 0.5; d = 1; }
+      const p = (m - d) * 0.25; u.x += dx / d * p; u.y += dy / d * p; w.x -= dx / d * p; w.y -= dy / d * p;
+    } }
+  }
+  for (const u of S.U) {
+    const r = UNITS[u.k].r;
+    if (!EMP[S.P[u.o].sp].fly) {
+      const out = (e, R) => {
+        const m = R + r, q = d2(u.x, u.y, e.x, e.y); if (q >= m * m) return;
+        let dx = u.x - e.x, dy = u.y - e.y, d = Math.sqrt(q); if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        dx /= d; dy /= d; u.x = e.x + dx * m; u.y = e.y + dy * m;
+        // resbala por el costado que acerca más a su destino
+        const gx = u.tx - u.x, gy = u.ty - u.y; if (gx * dx + gy * dy < 0 && u.od !== 'idle') { let s = gx * -dy + gy * dx; s = Math.abs(s) < 1 ? (u.id % 2 ? 1 : -1) : s > 0 ? 1 : -1; u.x += -dy * s * 3; u.y += dx * s * 3; }
+      };
+      for (const b of S.B) if (!(b.bk === 'cultivo' && b.dn) && !(u.tg === b.id && u.od !== 'attack')) out(b, BUILDS[b.bk].r);
+      for (const k of S.K) out(k, k.r);
+    }
+    u.x = Math.max(r, Math.min(S.W - r, u.x)); u.y = Math.max(r, Math.min(S.W - r, u.y));
+  }
+}
+// un paso de 0,1 s. cmds = [[jugador, orden], ...]. Devuelve lo que pasó (para sonidos, avisos y efectos)
+function step(S, cmds) {
+  const ev = [];
+  for (const [o, c] of cmds || []) apply(S, o, c, ev);
+  S.t++;
+  if (S.win < 0) {
+    for (const u of S.U) if (u.hp > 0) stepUnit(S, u, ev);
+    for (const b of S.B) stepBuild(S, b, ev);
+    collide(S);
+  }
+  const m = index(S), keep = e => { if (e.hp > 0) return true; m.delete(e.id); return false; };
+  S.U = S.U.filter(keep); S.B = S.B.filter(keep);
+  S.N = S.N.filter(n => { if (n.am > 0) return true; m.delete(n.id); return false; });
+  return ev;
+}
+// resumen del estado: si dos teléfonos no coinciden, el anfitrión manda la partida completa
+function hash(S) {
+  let h = 2166136261; const f = v => { h = Math.imul(h ^ (Math.round(v * 16) | 0), 16777619); };
+  for (const u of S.U) { f(u.id); f(u.x); f(u.y); f(u.hp); } for (const b of S.B) { f(b.id); f(b.hp); f(b.qt); }
+  for (const p of S.P) { f(p.res[0]); f(p.res[1]); f(p.res[2]); f(p.age); } f(S.next); return h >>> 0;
+}
+
+// ======================================================================
+//  LA MÁQUINA: da órdenes como un jugador más. Corre solo en el teléfono del anfitrión.
+// ======================================================================
+function bot(S, o, lvl, mem) { // lvl 1 fácil, 2 normal
+  const P = S.P[o], out = []; if (!P.alive || S.win >= 0) return out;
+  const easy = lvl === 1, U = S.U.filter(u => u.o === o), B = S.B.filter(b => b.o === o), nido = B.find(b => b.bk === 'nido'); if (!nido) return out;
+  const W = U.filter(u => u.k === 'obrera'), A = U.filter(u => UNITS[u.k].mil && u.k !== 'exploradora'), cap = capOf(S, o);
+  const has = (k, done) => B.filter(b => b.bk === k && (!done || b.dn)).length, res = P.res.slice();
+  const buy = k => { const c = cost(P.sp, k); if (res[0] < c[0] || res[1] < c[1] || res[2] < c[2]) return false; for (let i = 0; i < 3; i++) res[i] -= c[i]; return true; };
+  // defensa
+  const inv = nearest(S.U, nido.x, nido.y, 380, e => foe(S, o, e.o) && UNITS[e.k].mil);
+  if (inv && A.length) { const ids = A.filter(u => u.od === 'idle' || u.od === 'move').map(u => u.id); if (ids.length) out.push(['m', ids, inv.x, inv.y, 1]); }
+  // obreras a trabajar
+  const cnt = [0, 0, 0]; for (const w of W) if (w.od === 'gather' || w.od === 'drop') cnt[w.ct]++;
+  const want = P.age === 1 ? [0.6, 0.4, 0] : P.age === 2 ? [0.5, 0.25, 0.25] : [0.5, 0.15, 0.35];
+  const pick = () => { let b = 0, bv = -9; for (let i = 0; i < 3; i++) { const v = want[i] * (W.length + 1) - cnt[i]; if (v > bv) { bv = v; b = i; } } return b; };
+  const spot = rt => {
+    const n = nearest(S.N, nido.x, nido.y, 620, e => e.rt === rt); if (n) return n;
+    if (rt === 0) { const f = B.find(b => b.bk === 'cultivo' && b.dn && farmers(S, b) < FARM_MAX); if (f) return f; }
+    return nearest(S.N, nido.x, nido.y, 1200, e => e.rt === rt);
+  };
+  const free = W.filter(w => w.od === 'idle');
+  for (const w of free) { const i = pick(), n = spot(i) || spot(0) || spot(1); if (n) { out.push(['g', [w.id], n.id]); cnt[i]++; } }
+  if (!free.length && W.length > 5) { // equilibra si un recurso se quedó sin nadie
+    const i = pick(); if (want[i] * W.length - cnt[i] >= 1.6) { let j = 0; for (let k = 1; k < 3; k++) if (cnt[k] - want[k] * W.length > cnt[j] - want[j] * W.length) j = k; const w = W.find(x => x.od === 'gather' && x.ct === j && x.c === 0), n = spot(i); if (w && n && j !== i) out.push(['g', [w.id], n.id]); }
+  }
+  // construir
+  const un = B.find(b => !b.dn), builders = W.filter(w => w.od === 'build').length;
+  if (un && !builders && W.length) out.push(['r', W.slice(0, 2).map(w => w.id), un.id]);
+  const place = (k, x, y) => {
+    for (let i = 0; i < 24; i++) { const R = 110 + i * 9, a = Math.random() * 6.283, bx = Math.round(x + Math.cos(a) * R), by = Math.round(y + Math.sin(a) * R); if (canPlace(S, o, k, bx, by)) { const w = W.slice().sort((p, q) => d2(p.x, p.y, bx, by) - d2(q.x, q.y, bx, by)).slice(0, k === 'cuartel' ? 3 : 2); if (w.length && buy(k)) out.push(['b', w.map(z => z.id), k, bx, by]); return; } }
+  };
+  const maxW = easy ? 12 : 22;
+  if (!un) {
+    if (U.length + 4 >= cap && cap < POP_MAX) place('guarderia', nido.x, nido.y);
+    else if (!has('cuartel') && W.length >= 7) place('cuartel', nido.x, nido.y);
+    else if (has('cultivo') < 3 && W.length > 8 && !S.N.some(n => n.rt === 0 && d2(n.x, n.y, nido.x, nido.y) < 420 * 420)) place('cultivo', nido.x, nido.y);
+    else if (has('almacen') < 2 && W.length > 9) { const n = spot(has('almacen') ? 2 : 1); if (n && d2(n.x, n.y, nido.x, nido.y) > 200 * 200 && !B.some(b => b.bk === 'almacen' && d2(b.x, b.y, n.x, n.y) < 180 * 180)) place('almacen', n.x, n.y); }
+    else if (P.age >= 2 && has('torre') < (easy ? 1 : 2)) place('torre', nido.x, nido.y);
+    else if (!easy && has('cuartel') < 2 && P.age >= 2 && res[1] > 260) place('cuartel', nido.x, nido.y);
+  }
+  // reina
+  const saving = (P.age === 1 && W.length >= (easy ? 10 : 13)) || (P.age === 2 && W.length >= (easy ? 12 : 17) && A.length >= 6);
+  if (!nido.q.length) {
+    if (saving && buy(P.age === 1 ? 'edad2' : 'edad3')) out.push(['t', nido.id, P.age === 1 ? 'edad2' : 'edad3']);
+    else if (W.length < maxW && U.length < cap && (!saving || W.length < 8) && buy('obrera')) out.push(['t', nido.id, 'obrera']);
+  }
+  // ejército
+  const lim = easy ? 14 : 34;
+  for (const b of B) if (b.bk === 'cuartel' && b.dn && b.q.length < (easy ? 1 : 2) && A.length < lim && U.length < cap && (!saving || inv || A.length < 5)) {
+    const k = P.age >= 3 && A.filter(a => a.k === 'soldado').length < A.length * 0.35 ? 'soldado' : P.age >= 2 && Math.random() < 0.4 ? 'tiradora' : 'guerrera'; if (buy(k)) out.push(['t', b.id, k]); else if (k !== 'guerrera' && res[2] < 60 && buy('guerrera')) out.push(['t', b.id, 'guerrera']);
+  }
+  // exploradora y ataque
+  for (const u of U) if (u.k === 'exploradora' && u.od === 'idle') out.push(['m', [u.id], 60 + Math.random() * (S.W - 120), 60 + Math.random() * (S.W - 120), 0]);
+  const need = Math.min(easy ? 13 : 24, (easy ? 9 : 10) + (mem.waves || 0) * (easy ? 2 : 5));
+  if (!inv && S.t > (easy ? 3600 : 2100)) {
+    if (A.length >= need) mem.go = 1; if (mem.go && A.length < 3) { mem.go = 0; mem.waves = (mem.waves || 0) + 1; }
+    if (mem.go) { const t = nearest(S.B, nido.x, nido.y, 1e5, b => b.bk === 'nido' && foe(S, o, b.o)), ids = A.filter(u => u.od === 'idle').map(u => u.id); if (t && ids.length) out.push(['m', ids, t.x, t.y, 1]); }
+  }
+  return out;
+}
+
+const api = {TPS, UNITS, BUILDS, AGES, EMP, POP_MAX, Q_MAX, create, step, hash, clean, bot, cost, prodTime, canPay, canPlace, popOf, capOf, unitHp, buildHp, get, foe, isB, reindex: S => IDX.delete(S)};
+if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
+})(typeof self !== 'undefined' ? self : this);

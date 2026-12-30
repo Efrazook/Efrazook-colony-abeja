@@ -121,6 +121,7 @@
   .gobtn:active{transform:translateY(3px);box-shadow:0 3px 0 #a06400}
   .gobtn.play{background:linear-gradient(#ff6a5a,#d8382a);border-color:#ffb0a0;color:#fff;box-shadow:0 6px 0 #8a1a10,0 10px 24px #000a}
   .gobtn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+  .pvpbtn{font-size:18px;padding:12px;text-align:center;text-decoration:none;box-sizing:border-box}
   .hbtn{font-size:13px;padding:8px 14px}
   .back{align-self:flex-start;border:none;border-radius:16px;background:#d8382a;color:#fff;font-weight:800;padding:7px 14px;cursor:pointer;font-family:inherit}
   .mhead{text-align:center}.mhead small{display:block;color:var(--suave);font-size:12px;letter-spacing:1px;text-transform:uppercase}.mhead b{font-size:22px;font-weight:900;color:#fff4dc}
@@ -281,7 +282,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.15</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.16</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -290,6 +291,7 @@
     <div class="edots" id="edots"></div>
     <div class="eprog" id="eprog"></div>
     <button class="gobtn" id="goBtn">COMENZAR</button>
+    <a class="gobtn play pvpbtn" href="pvp.html">⚔️ PVP con amigos</a>
     <button class="btn alt hbtn" id="helpBtn">❓ ¿Cómo se juega?</button>
   </div>
   <div class="scr" id="mapScr" style="display:none">
