@@ -25,7 +25,9 @@
   .chip .bar{position:absolute;left:6px;right:6px;bottom:2px;height:2px;background:#0006;border-radius:2px;overflow:hidden}
   .chip{position:relative}
   .chip .bar i{display:block;height:100%;background:var(--miel)}
-  #beeRow{display:grid;grid-template-columns:repeat(2,auto);gap:2px 8px;background:#1d1108b3;border-radius:10px;padding:4px 8px;font-size:12.5px;width:max-content}
+  #beeRow{display:flex;flex-direction:column;gap:4px;width:max-content}
+  #beeRow button{display:flex;align-items:center;gap:5px;min-height:34px;min-width:74px;background:#1d1108d9;color:var(--texto);border:1px solid #9a6a36;border-radius:10px;padding:2px 8px;font-size:13.5px;cursor:pointer}
+  #beeRow button.on{border-color:#fff;background:#6b4526}#beeRow button.auto{border-color:#6b452688}#beeRow i{font-style:normal;font-size:11px;color:#ffd77a}
   #hudTC{left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));text-align:center;max-width:46%}
   #hudTC>div{background:#1d1108d9;border:1px solid #6b4526;border-radius:10px;padding:3px 10px;font-size:12.5px;margin-bottom:4px}
   #goal{color:var(--miel2);cursor:pointer}
@@ -61,10 +63,21 @@
   .tool .tk{display:none}
   .tool.locked{filter:grayscale(1) brightness(.6)}
   #doneBtn{flex:0 0 auto;width:74px;border-radius:14px;border:2px solid #ffe08a;background:linear-gradient(#ffcf5a,#f2a516);color:#3a2000;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #a06400}
+  /* ----- barra de órdenes ----- */
+  #ordBar{position:absolute;left:0;right:0;margin:auto;width:min(560px,calc(100% - 16px));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 72px);z-index:5;display:none;flex-direction:column;gap:6px;padding:8px;background:linear-gradient(#3b2616f5,#24160bf5);border:2px solid #9a6a36;border-radius:16px}
+  body.ordering #ordBar{display:flex}
+  #ordBar button{min-height:40px;border-radius:11px;border:1px solid #9a6a36;background:linear-gradient(#6a4a2a,#3b2616);color:var(--texto);font-weight:800;font-size:13px;padding:0 11px;cursor:pointer}
+  #ordBar button.on{border-color:var(--miel2);background:linear-gradient(#a06a30,#6b4526)}#ordBar button.go{background:linear-gradient(#ffcf5a,#f2a516);color:#3a2000}
+  #ordBar .pm{width:42px;padding:0;font-size:19px;flex:0 0 auto}
+  .ot{display:flex;gap:6px;align-items:center}.ot .on1{flex:1}.ot b,.ot small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ot b{font-size:14px}.ot small{font-size:11.5px;color:var(--suave)}
+  .oa{width:40px;height:40px;flex:0 0 auto;font-size:26px;text-align:center}.oa .art{height:40px}
+  .oh{font-size:12.5px;color:#ffe9b8}.ob{display:flex;gap:6px;flex-wrap:wrap}.ob:empty{display:none}.seg{display:flex}
+  #ordBar .seg button{border-radius:0;padding:0 9px}#ordBar .seg button:first-child{border-radius:11px 0 0 11px}#ordBar .seg button:last-child{border-radius:0 11px 11px 0}
   /* ----- avisos y ayudas ----- */
   #tip{position:absolute;z-index:6;pointer-events:none;background:#1d1108f2;border:1px solid #a0703c;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.35;max-width:230px;display:none;box-shadow:0 4px 14px #0008}
   #toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));width:min(560px,92%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;z-index:7}
   body.building #toasts{bottom:calc(120px + env(safe-area-inset-bottom))}
+  body.ordering #toasts{bottom:calc(262px + env(safe-area-inset-bottom))}
   .toast{background:#2a1a0ef0;border:1px solid var(--miel);border-radius:10px;padding:6px 12px;font-size:13px;box-shadow:0 6px 18px #000a;animation:pop .3s ease-out;text-align:center;max-width:100%}
   .toast.bad{border-color:var(--rojo)} .toast.good{border-color:var(--verde)}
   @keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
@@ -203,10 +216,10 @@
   .sec h3{margin:0 0 6px;font-size:14px;color:var(--miel2)}
   @media (max-width: 520px){
     .chip{min-width:74px;padding:2px 6px;font-size:12.5px}.chip b{font-size:13px}.chip small{display:none}
-    #beeRow{font-size:11.5px}
+    .dock{gap:6px}
     #hudTC{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;top:calc(max(8px,env(safe-area-inset-top)) + 40px);max-width:calc(100% - 104px);text-align:right}#hudTC>div{font-size:11px;padding:2px 7px;display:inline-block;margin-left:auto}#hudTC{display:flex;flex-direction:column;align-items:flex-end}
     #speed button{width:34px;height:32px;font-size:11px} #menuBtn{width:34px;height:32px;font-size:16px}
-    .big{width:58px;height:58px}.big .bi{font-size:22px}
+    .big{width:min(58px,17vw);height:58px}.big .bi{font-size:22px}
     .prodTop{grid-template-columns:100px minmax(0,1fr)}
   }
 </style>
@@ -234,9 +247,11 @@
       <button class="big" id="viewBtn"><span class="bi" id="viewIcon">🗺️</span><span id="viewTxt">Exterior</span></button>
     </div>
     <div id="hudBR" class="hud dock">
+      <button class="big" id="idleBtn"><span class="bi">💤</span><span>Sin tarea</span><i class="badge" id="idleBadge"></i></button>
       <button class="big" id="colBtn"><span class="bi">🐝</span><span>Colonia</span></button>
       <button class="big" id="almBtn"><span class="bi">📖</span><span>Misiones</span><i class="badge" id="almBadge">!</i></button>
     </div>
+    <div id="ordBar"></div>
     <div id="buildBar">
       <div id="buildInfo"><span id="digInfo"></span></div>
       <div id="buildRow"><div id="tools"></div><button id="doneBtn">Hecho ✓</button></div>
@@ -250,6 +265,7 @@
 <div class="modal sheet" id="prodModal" style="display:none"><div class="box">
   <button class="x" data-close>✕</button>
   <h2 class="mt">👑 La reina: ¿qué abeja criamos?</h2>
+  <button class="btn alt" id="moveQueenBtn" style="font-size:13px;padding:9px 14px;margin-bottom:10px">🏠 Mudar a la reina a otra cámara</button>
   <div class="prodTop">
     <div class="inprod"><div class="lbl" style="justify-content:center">En producción</div><div id="prodCard" class="empty"></div><div class="pbar"><i id="prodBar"></i></div><div id="prodTxt"></div></div>
     <div><div class="lbl"><span>Abejas en fila</span><label style="cursor:pointer"><input type="checkbox" id="repeat"> 🔁 repetir</label></div><div id="queue"></div><div id="readyRow"></div></div>
@@ -264,11 +280,7 @@
   <h2 class="mt">🐝 Tu colonia <span id="popTotal" style="color:var(--texto);font-size:14px"></span></h2>
   <div id="roles"></div>
   <div class="row" style="margin-top:6px"><span>Cría en celdas: <b id="broodN" style="color:var(--texto)">0</b></span><span><b style="color:var(--texto)" id="queenInfo">👑</b></span></div>
-  <div class="sec"><h3>Recolección</h3>
-    <div class="row"><span>💧 Néctar</span><span>🌼 Polen</span></div>
-    <input id="pref" type="range" min="0" max="100" value="40">
-    <div class="row"><span id="prefTxt"></span></div>
-  </div>
+  <div class="sec" style="font-size:13px;line-height:1.45">👉 Toca un oficio para elegir a todas las que lo hacen. Después toca en el mundo a dónde van.</div>
 </div></div>
 
 <div class="modal sheet" id="almModal" style="display:none"><div class="box">
@@ -282,7 +294,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.16</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.17</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -313,9 +325,11 @@
     <div id="help">
     <ul>
       <li><b>🎯 Objetivo</b>: en cada nivel hay colmenas enemigas escondidas en el mapa. Destrúyelas todas para ganar. Cuanto más rápido, más estrellas.</li>
-      <li><b>🔨 Construir</b>: ⛏️ marca la madera y tus abejas la mastican y sacan las astillas por la entrada. A veces encuentran tesoros ✦. Construye panal en lo excavado. Cada celda cuesta <b>cera</b>.</li>
-      <li><b>👑 Reina</b>: tócala dentro de la colmena y eliges con cartas qué abeja nacerá: cuidadoras, constructoras, recolectoras, exploradoras, guerreras o soldados.</li>
-      <li><b>🗺️ Exterior</b>: las exploradoras despejan la niebla y encuentran flores y enemigos. Las recolectoras traen néctar y polen.</li>
+      <li><b>👉 Tú das las órdenes</b>: nadie trabaja solo. Toca un insecto para elegirlo (dos toques: todos los de su tipo) y después toca a dónde va. Los que tienen 💤 esperan tu orden, y el botón 💤 Sin tarea los elige.</li>
+      <li><b>🧱 Constructoras</b>: elígelas y toca la madera para que caven ahí. Con 🔨 Construir marcas varias celdas y ellas van a hacerlas. Cada celda cuesta <b>cera</b>, que fabrican cuando se lo pides.</li>
+      <li><b>🌼 Recolectoras</b>: elígelas, elige qué traen y toca un sitio de comida del mapa. Van y vienen hasta que se agota.</li>
+      <li><b>🧭 Exploradoras</b>: elígelas y toca el punto de la niebla que quieres descubrir. Al volver enseñan lo que vieron.</li>
+      <li><b>👑 Reina</b>: tócala y eliges con cartas qué abeja nacerá. También puedes mudarla: construye otra cámara y la vieja queda libre.</li>
       <li><b>⚔️ Atacar</b>: toca una colmena enemiga en el mapa y manda guerreras y soldados. Primero caen sus guardias 🛡️ y luego el nido ❤️. Si la dejas en paz, se recupera.</li>
       <li><b>Cuidado</b>: las colmenas rivales mandan ladronas a robar miel y los avisperos mandan avispones. Deja guerreras en casa. Guarda miel para el invierno: en invierno no se vuela.</li>
     </ul>
@@ -359,13 +373,14 @@ const CFG = {
   soldierLife: [48, 58],
   // edades a las que cambia de oficio (polietismo por edad)
   roleAges: {nodriza: 3, constructora: 12, guardiana: 18, recolectora: 22},
-  cost: {cria: 1, miel: 1, polen: 1, zangano: 2, real: 4, soldado: 3},
+  cost: {reina: 2, cria: 1, miel: 1, polen: 1, zangano: 2, real: 4, soldado: 3},
   capBase: {miel: 15, polen: 8, nectar: 10, cera: 80},
   capPerCell: {miel: 6, polen: 5, nectar: 3},
   eat: {obrera: 0.035, zangano: 0.08, soldado: 0.06, invierno: 1.8}, // miel/día
   larva: {polen: 0.12, miel: 0.08, porNodriza: 4, hambreMax: 2},
   firstHornetDay: 24,
   prodRate: 8,             // unidades de comida por día que la reina dedica a criar
+  obra: 0.3,               // trabajo (abeja-días) para construir una celda
   // excavación: trabajo (abeja-días) para sacar una celda de madera podrida
   dig: {base: 0.6, borde: 1.0, nudo: 2.0, carga: 0.8, tesoro: 0.07},
 };
@@ -380,9 +395,9 @@ const DEV = {
 // cartas de cría: el jugador decide qué abeja sale de cada huevo (la dieta decide la casta)
 const CARDS = {
   cuidadora:   {art: 1, i: '🍼', n: 'Cuidadora',   cost: {polen: 2},           d: 'Alimenta larvas (4 cada una) y limpia celdas. Sin ellas la cría muere de hambre.'},
-  constructora:{art: 1, i: '🧱', n: 'Constructora', cost: {miel: 3},            d: 'Excava la madera marcada (60% de ellas) y las demás fabrican cera comiendo miel.'},
-  recolectora: {art: 1, i: '🌼', n: 'Recolectora', cost: {miel: 2},            d: 'Sale al prado por néctar y polen. Vive menos: el vuelo gasta sus alas.'},
-  exploradora: {art: 1, i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Busca flores nuevas en el prado y las enseña con la danza del meneo.'},
+  constructora:{art: 1, i: '🧱', n: 'Constructora', cost: {miel: 3},            d: 'Excava y construye donde tú le digas. Si se lo pides, fabrica cera comiendo miel.'},
+  recolectora: {art: 1, i: '🌼', n: 'Recolectora', cost: {miel: 2},            d: 'Trae néctar o polen del sitio que tú le digas. Vive menos: el vuelo gasta sus alas.'},
+  exploradora: {art: 1, i: '🧭', n: 'Exploradora', cost: {miel: 3},            d: 'Va al punto del mapa que tú toques y al volver enseña las flores con la danza del meneo.'},
   guerrera:    {art: 1, i: '🛡️', n: 'Guerrera',    cost: {miel: 2, polen: 2},   d: 'Vigila la entrada y pelea con avispones. Fuerza 3. Las demás obreras pegan 1.'},
   soldado:     {art: 1, i: '⚔️', n: 'Soldado',     cost: {miel: 3, polen: 4},   d: 'Basada en la angelita: grande y muy fuerte (fuerza 5). No recolecta.', lock: 'soldado'},
   // misión final: el vuelo nupcial
@@ -457,7 +472,7 @@ function newState() {
     stats: {born: 0, built: 0, maxPop: 0, repelled: 0, daughters: 0, princesses: 0, winters: 0, larvaLost: 0, dug: 0, amber: 0},
     unlocked: {soldado: false}, final: null, deaths: {vejez: 0, hambre: 0, ataque: 0, asalto: 0}, queue: [], ready: [], prodPaid: {}, prodStall: null, slots: 3, repeat: false, building: false,
     nextHornet: CFG.firstHornetDay, hornetCount: 0, bolaCd: 0,
-    prefPolen: 0.4, season: 0, temp: 35, tempMult: 1, starving: 0,
+    sel: new Set(), rally: {}, want: 'todo', idleNotes: {}, idleAt: 0, pings: [], crew: null, queenHome: null, season: 0, temp: 35, tempMult: 1, starving: 0,
     acc: {clean: 0}, factIdx: 0, nextFact: 2, log: [], over: false,
     missionsDone: new Set(), queenBonus: 0,
   };
@@ -572,7 +587,9 @@ function setupStart() {
   S.queen = {x: center.x, y: center.y, tx: center.x, ty: center.y, angle: 0, wing: 0, layAcc: 1.5, target: null, wait: 0, age: 1, eggs: 0};
   S.king = S.level && S.level.e === 'termita' ? {x: center.x + 14, y: center.y + 8, angle: 0, wing: 0} : null;
   buildMap();
-
+  // la cámara de la reina empieza fija; después la puedes mudar
+  if (center.brood) { const c = S.cells.find(c => c !== center && c.type === 'cria' && !c.brood); if (c) c.brood = center.brood; center.brood = null; }
+  center.built = true; center.type = 'reina'; S.queenHome = center;
 }
 
 // ----- mapa exterior -----
@@ -583,7 +600,7 @@ function makePatch(x, y, t) {
   blooms.sort((a, b) => a.dy - b.dy);
   // los sitios lejanos son más ricos: vale la pena explorar
   const rich = 1 + clamp((Math.hypot(x - HIVE.x, y - HIVE.y) - 120) / 350, 0, 1.2);
-  return {x, y, t, nec: 20 * rich, pol: 15 * rich, tot0: 35 * rich, max: 20, rich, blooms, known: false, seen: false, fav: false};
+  return {x, y, t, nec: 20 * rich, pol: 15 * rich, tot0: 35 * rich, max: 20, rich, blooms, known: false, seen: false};
 }
 function freeSpot(minD, maxD, avoid, sep) {
   for (let k = 0; k < 400; k++) {
@@ -638,17 +655,6 @@ function reveal(x, y, r, silent) {
   for (const f of S.flowers) if (!f.seen && Math.hypot(f.x - x, f.y - y) < r * 0.7) f.seen = true;
 }
 function isSeen(x, y) { const cx = Math.floor(x / FOG.cell), cy = Math.floor(y / FOG.cell); return cx < 0 || cy < 0 || cx >= FOG.cols || cy >= FOG.rows ? true : !!S.seen[cy * FOG.cols + cx]; }
-function exploreTarget() {
-  // un punto de la orilla de la niebla, más probable si está cerca de la colmena
-  let best = null, bs = Infinity;
-  for (let k = 0; k < 160; k++) {
-    const x = rnd(30, W - 30), y = rnd(30, H - 30);
-    if (isSeen(x, y)) continue;
-    const sc = Math.hypot(x - HIVE.x, y - HIVE.y) * rnd(1, 1.8);
-    if (sc < bs) { bs = sc; best = {x, y}; }
-  }
-  return best;
-}
 function lifeFor(caste) {
   const L = caste === 'zangano' ? CFG.droneLife : caste === 'soldado' ? CFG.soldierLife : CFG.workerLife;
   return rnd(L[0], L[1]);
@@ -667,7 +673,7 @@ function spawnBee(caste, x, y, age = 0) {
 const ROLE_INFO = {
   cuidadora:    {i: '🍼', n: 'Cuidadoras', d: CARDS.cuidadora.d},
   constructora: {i: '🧱', n: 'Constructoras', d: CARDS.constructora.d},
-  excavadora:   {i: '⛏️', n: 'Cavando', d: 'Constructoras mordiendo la madera marcada y sacando astillas.'},
+  excavadora:   {i: '⛏️', n: 'En obra', d: 'Constructoras cavando o construyendo lo que marcaste.'},
   recolectora:  {i: '🌼', n: 'Recolectoras', d: CARDS.recolectora.d},
   exploradora:  {i: '🧭', n: 'Exploradoras', d: CARDS.exploradora.d},
   guerrera:     {i: '🛡️', n: 'Guerreras', d: CARDS.guerrera.d},
@@ -727,8 +733,11 @@ function step(dt) {
 
   // --- cera: constructoras comen miel ---
   // (hormigas y termitas no gastan melaza en esto: la tierra / el barro sale de excavar)
-  if (!isBug() && R.miel > 6 && R.cera < 20) { // solo fabrican cera si hace falta construir
-    const c = C.constructora * 0.5 * dt;
+  // la fabrican solo las que tienen esa orden
+  const waxers = S.bees.filter(b => b.order && b.order.t === 'cera' && b.state === 'in');
+  if (waxers.length && R.cera >= cap.cera - 0.01) waxers.forEach(b => endOrder(b, 'cera'));
+  else if (waxers.length && R.miel > 6) {
+    const c = waxers.length * 0.5 * dt;
     R.cera = Math.min(cap.cera, R.cera + c); R.miel -= c * 1.6;
   }
 
@@ -821,7 +830,7 @@ function step(dt) {
     }
   }
   // --- reina ---
-  S.queen.layAcc = Math.min(4, S.queen.layAcc + (CFG.queenLayPerDay + S.queenBonus) * SE.puesta * dt);
+  S.queen.layAcc = Math.min(4, S.queen.layAcc + (CFG.queenLayPerDay + S.queenBonus) * SE.puesta * (S.queenHome ? 1 : 0.5) * dt);
 
   // --- flores ---
   // (los sitios lejanos se recargan más)
@@ -834,11 +843,12 @@ function step(dt) {
     const taken = [{x: HIVE.x, y: HIVE.y, r: 90}, {x: S.pond.x, y: S.pond.y, r: 110}, ...S.flowers.map(f => ({x: f.x, y: f.y, r: 85})), ...(S.enemies || []).map(e => ({x: e.x, y: e.y, r: 90}))];
     const types = Object.keys(FLOWER_TYPES);
     for (let i = 0; i < n; i++) { const p = freeSpot(200, 620, taken, 85); if (!p) break; S.flowers.push(makePatch(p.x, p.y, pick(types))); taken.push({x: p.x, y: p.y, r: 85}); }
-    toast(`${RI('nectar')} Un sitio de comida se agotó y desapareció. Manda ${plu('exploradora')} a buscar más.`, 'info');
+    if (!S.bees.some(b => b.order && b.order.f && b.order.f.gone)) toast(`${RI('nectar')} Un sitio de comida se agotó y desapareció. Manda ${plu('exploradora')} a buscar más.`, 'info');
   }
 
   // --- equipo de excavación ---
-  if ((S.digTimer -= dt) <= 0) { S.digTimer = 0.1; assignDiggers(); }
+  if ((S.digTimer -= dt) <= 0) { S.digTimer = 0.1; assignBuilders(); }
+  flushIdle();
 
   // --- amenazas ---
   if (S.bolaCd > 0) S.bolaCd = Math.max(0, S.bolaCd - dt);
@@ -859,26 +869,6 @@ function step(dt) {
   if (!S.bees.some(b => b.caste === 'obrera' || b.caste === 'soldado')) gameOver();
 }
 
-function digTargets() { return S.cells.filter(c => c.solid && c.mark && neighbors(c).some(n => !n.solid)); }
-function autoTunnel() {
-  // si lo marcado está lejos, las constructoras abren un túnel desde lo ya excavado
-  const marked = S.cells.filter(c => c.solid && c.mark);
-  if (!marked.length || marked.some(c => neighbors(c).some(n => !n.solid))) return;
-  let best = null, bd = 1e9;
-  for (const f of S.cells) if (f.solid && !f.mark && neighbors(f).some(n => !n.solid)) for (const m of marked) { const d = hexDist(f, m); if (d < bd) { bd = d; best = f; } }
-  if (best) best.mark = true;
-}
-function assignDiggers() {
-  autoTunnel();
-  // las constructoras cavan cuando hay madera marcada; si no, vuelven a hacer cera
-  const targets = digTargets().length;
-  const builders = S.bees.filter(b => b.spec === 'constructora' && b.state === 'in');
-  const want = Math.min(Math.ceil(builders.length * 0.6), targets * 3); // el resto sigue haciendo cera
-  builders.forEach((b, i) => {
-    if (i < want) { if (b.job !== 'cavar') { b.job = 'cavar'; b.task = 'cavar'; b.digCell = null; b.load = 0; } }
-    else if (b.job === 'cavar') { b.job = null; b.digCell = null; b.task = null; b.load = 0; b.retarget = 0; }
-  });
-}
 const LOOT_INFO = {
   miel: {a: 10, m: '🍯 ¡Las excavadoras encontraron un panal viejo abandonado! +10 miel.'},
   cera: {a: 5, m: '🟨 Restos de cera vieja que se pueden reutilizar: +5 cera.'},
@@ -913,7 +903,7 @@ function emerge(c) {
     return;
   }
   const nb = spawnBee(caste, c.x, c.y, 0);
-  if (caste === 'obrera') { nb.spec = spec || 'cuidadora'; S.stats.born++; }
+  if (caste === 'obrera') { nb.spec = spec || 'cuidadora'; S.stats.born++; giveRally(nb); }
   if (S.stats.born === 1) toast(`🐝 ¡Nació tu primera ${CARDS[spec || 'cuidadora'].n.toLowerCase()}!`, 'good');
   if (caste === 'soldado') log('Nació una soldado. Irá directo a la entrada.', 'good');
   else if (caste === 'obrera') log(`Nació una ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
@@ -1023,13 +1013,14 @@ const TOOLS = [
   {id: 'miel', i: '🍯', n: 'Miel', c: '1 cera · +6 miel', k: '4'},
   {id: 'polen', i: '🌼', n: 'Polen', c: '1 cera · +5 polen', k: '5'},
   {id: 'zangano', i: '♂️', n: 'Zángano', c: '2 cera · celda grande', k: '6'},
-  {id: 'real', i: '👑', n: 'Celda real', c: '4 cera · princesa', k: '7'},
+  {id: 'real', i: '👸', n: 'Celda real', c: '4 cera · princesa', k: '7'},
   {id: 'demoler', i: '🧽', n: 'Quitar', c: 'recupera cera', k: '8'},
+  {id: 'reina', i: '👑', n: 'Mudar reina', c: '2 cera · su cámara', k: '9'},
 ];
 const TOOL_BASE = TOOLS.map(t => ({i: t.i, n: t.n, c: t.c}));
 const TOOL_SP = {
-  hormiga: {excavar: ['⛏️', 'Excavar', 'marca tierra'], cria: ['🥚', 'Cría', '1 tierra · huevos'], miel: ['📦', 'Almacén', '1 tierra · guarda toda la comida'], zangano: ['♂️', 'Machos', '2 tierra'], real: ['👑', 'Princesa', '4 tierra'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
-  termita: {excavar: ['⛏️', 'Excavar', 'marca barro'], cria: ['🥚', 'Cría', '1 barro · huevos'], miel: ['📦', 'Almacén', '1 barro · guarda toda la comida'], zangano: ['♂️', 'Reyes jóvenes', '2 barro'], real: ['👑', 'Reina joven', '4 barro'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
+  hormiga: {excavar: ['⛏️', 'Excavar', 'marca tierra'], reina: ['👑', 'Mudar reina', '2 tierra · su cámara'], cria: ['🥚', 'Cría', '1 tierra · huevos'], miel: ['📦', 'Almacén', '1 tierra · guarda toda la comida'], zangano: ['♂️', 'Machos', '2 tierra'], real: ['👸', 'Princesa', '4 tierra'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
+  termita: {excavar: ['⛏️', 'Excavar', 'marca barro'], reina: ['👑', 'Mudar reina', '2 barro · su cámara'], cria: ['🥚', 'Cría', '1 barro · huevos'], miel: ['📦', 'Almacén', '1 barro · guarda toda la comida'], zangano: ['♂️', 'Reyes jóvenes', '2 barro'], real: ['👸', 'Reina joven', '4 barro'], demoler: ['🧱', 'Sellar', 'tapa túneles']},
 };
 function applyToolNames(e) { TOOLS.forEach((t, i) => { Object.assign(t, TOOL_BASE[i]); const o = TOOL_SP[e] && TOOL_SP[e][t.id]; if (o) { t.i = o[0]; t.n = o[1]; t.c = o[2]; } }); }
 let lastWarn = 0, paintMark = true;
@@ -1040,12 +1031,19 @@ function applyTool(c) {
   if (!c || t === 'observar') return;
   if (t === 'excavar') {
     if (!c.solid) return;
-    c.mark = paintMark;
+    c.mark = paintMark; if (c.mark) giveWork(c);
     if (c.mark && !neighbors(c).some(n => !n.solid) && !S.warnedFar) { S.warnedFar = true; toast('Marcado. Las abejas cavarán hasta allá abriendo paso desde lo ya excavado.', 'info'); }
     return;
   }
   if (c.solid) return warn(isBug() ? `Ahí todavía hay ${RN('cera')}. Márcala con ⛏️ Excavar primero.` : 'Ahí todavía hay madera podrida. Márcala con ⛏️ Excavar primero.');
   if (t === 'demoler') {
+    if (c.plan) return cancelPlan(c);
+    if (c.type === 'reina') {
+      if (gest && gest.moved >= 9) return; // solo con un toque, no al arrastrar
+      c.built = false; c.type = null; S.queenHome = null; S.res.cera = Math.min(caps().cera, S.res.cera + 1);
+      return toast('👑 Quitaste la cámara de la reina. Pondrá la mitad de huevos hasta que le construyas otra con “Mudar reina”.', 'bad');
+    }
+    if (!c.built && isBug() && Math.hypot(S.queen.x - c.x, S.queen.y - c.y) < SQ * 0.9) return warn('La reina está ahí. Espera a que se mude.');
     if (!c.built && isBug()) { if (S.bees.some(b => b.state === 'in' && Math.hypot(b.x - c.x, b.y - c.y) < 8) && Math.random() < 0) return; c.solid = true; c.work = 0; c.mark = false; c.nudo = false; NAV_VER++; computeDepth(); return; }
     if (!c.built) return;
     if (c.brood) return warn('Esa celda tiene cría. Espera a que nazca.');
@@ -1059,17 +1057,22 @@ function applyTool(c) {
   if (T.lock && !S.unlocked[T.lock]) return warn('🔒 Aún no desbloqueas esta celda. Mira las misiones.');
   if (c.brood) return warn('Esa celda tiene cría dentro.');
   if (c.built && c.type === t) return;
+  if (c.plan && c.plan.t === t) return;
+  if (c.type === 'reina') return warn('Ahí vive la reina. Múdala primero con 👑 Mudar reina.');
+  if (t === 'reina' && isBug() && navPath(openCellNear(S.queen), c).pop() !== c) return warn('La reina no puede llegar hasta ahí: falta un túnel.');
+  if (c.plan) cancelPlan(c);
   if (t === 'real' && cellsOf('real').length >= 2) return warn('Máximo 2 celdas reales a la vez.');
   let cost = CFG.cost[t];
   if (!c.built) {
-    if (!neighbors(c).some(n => n.built) && !isBug()) return warn('El panal crece desde el panal: construye pegado a una celda existente.');
+    if (t !== 'reina' && !neighbors(c).some(n => n.built || n.plan) && !isBug()) return warn('El panal crece desde el panal: construye pegado a una celda existente.');
   } else cost = Math.max(0, cost - 1);
-  if (S.res.cera < cost) return warn(isBug() ? `Falta ${RN('cera')} (${cost} ${RI('cera')}). Excava: cada cámara cavada da 1 de ${RN('cera')}.` : `Falta ${RN('cera')} (${cost} ${RI('cera')}). Las constructoras la hacen comiendo ${RN('miel')}.`);
+  if (S.res.cera < cost) return warn(isBug() ? `Falta ${RN('cera')} (${cost} ${RI('cera')}). Excava: cada cámara cavada da 1 de ${RN('cera')}.` : `Falta ${RN('cera')} (${cost} ${RI('cera')}). Elige constructoras y toca 🟨 Hacer cera.`);
   S.res.cera -= cost;
   if (t === 'real' && !S.bees.some(b => b.caste === 'zangano') && !S.cells.some(c => c.brood && c.brood.caste === 'zangano')) toast('💡 Consejo: la princesa necesitará 3+ zánganos para aparearse. Construye celdas de zángano ya.', 'info');
-  if (!c.built) { S.stats.built++; addFx('cera', c.x, c.y); }
-  c.built = true; c.type = t; c.dirty = false;
-  fitStores();
+  // queda planeado: lo construyen las constructoras
+  if (t === 'reina') for (const o of S.cells) if (o.plan && o.plan.t === 'reina') cancelPlan(o);
+  c.plan = {t, cost}; c.work = 0;
+  giveWork(c);
 }
 function fitStores() { const cap = caps(); for (const k of ['miel', 'polen', 'nectar']) S.res[k] = Math.min(S.res[k], cap[k]); }
 
@@ -1082,6 +1085,310 @@ function useBola() {
   S.res.miel -= 6; S.bolaCd = 12;
   for (let i = 0; i < 30; i++) addFx('fuego', h.x + rnd(-20, 20), h.y + rnd(-20, 20));
   killHornet(h, true);
+}
+
+// ======================================================================
+//  ÓRDENES: nadie trabaja solo. Eliges insectos y tocas a dónde van o qué hacen
+// ======================================================================
+const WORKERS = ['constructora', 'recolectora', 'exploradora'];
+const ORDERABLE = [...WORKERS, 'guerrera'];
+const OUTSIDE = ['vuela', 'liba', 'vuelve', 'explora', 'ataca', 'pelea'];
+const grp = b => b.caste === 'soldado' || b.spec === 'guerrera' ? 'guerrera' : b.caste === 'obrera' ? b.spec || 'cuidadora' : b.caste;
+const isIdle = b => WORKERS.includes(grp(b)) && !b.order && b.state === 'in';
+const ofGroup = g => S.bees.filter(b => grp(b) === g && b.state !== 'nupcial');
+const selBees = () => S.sel.size ? S.bees.filter(b => S.sel.has(b.id) && b.state !== 'nupcial') : [];
+const nameN = (g, n) => n === 1 ? CARDS[g].n.toLowerCase() : plu(g);
+
+// ----- obras: excavar lo marcado y construir lo planeado -----
+const pendingWork = c => c.solid ? c.mark : !!c.plan;
+const workable = c => c.solid ? c.mark && neighbors(c).some(n => !n.solid) : !!c.plan && (isBug() || c.built || c.plan.t === 'reina' || neighbors(c).some(n => n.built));
+// quién hace lo que marcas con 🔨: las elegidas; si no hay, las que están sin tarea; si no, las que ya están en obra
+function pickCrew() {
+  const all = ofGroup('constructora').filter(b => !b.raid), sel = all.filter(b => S.sel.has(b.id));
+  if (sel.length) return sel;
+  const idle = all.filter(b => !b.order);
+  return idle.length ? idle : all.filter(b => b.order.t === 'obra');
+}
+function giveWork(c) {
+  const crew = (S.crew || pickCrew()).filter(b => S.bees.includes(b));
+  if (!crew.length) return warn(ofGroup('constructora').length ? `Queda marcado, pero todas tus ${plu('constructora')} están ocupadas. Elige a una y toca la obra.` : `Queda marcado, pero no tienes ${plu('constructora')}. Pídele una a la reina.`);
+  for (const b of crew) { if (b.order && b.order.t === 'obra') { if (!b.order.cells.includes(c)) b.order.cells.push(c); } else setOrder(b, {t: 'obra', cells: [c]}); }
+}
+function workRegion(c) { // toda la obra pegada a esta celda
+  const out = [c];
+  for (let i = 0; i < out.length; i++) for (const n of neighbors(out[i])) if (pendingWork(n) && !out.includes(n)) out.push(n);
+  return out;
+}
+function cancelPlan(c) { if (!c.plan) return; S.res.cera = Math.min(caps().cera, S.res.cera + c.plan.cost); c.plan = null; c.work = 0; }
+function finishPlan(c) {
+  if (c.brood) return cancelPlan(c);
+  const t = c.plan.t; c.plan = null; c.work = 0;
+  if (!c.built) { S.stats.built++; addFx('cera', c.x, c.y); }
+  c.built = true; c.type = t; c.dirty = false;
+  if (t === 'reina') moveQueen(c);
+  fitStores();
+}
+function moveQueen(c) {
+  const old = S.queenHome;
+  if (old && old !== c) { old.built = false; old.type = null; old.dirty = false; }
+  S.queenHome = c; S.queen.target = null; S.queen.wait = 0;
+  toast('👑 La reina se muda a su cámara nueva.' + (old ? ' La vieja quedó vacía: úsala para otra cosa' + (isBug() ? ' o tápala.' : '.') : ''), 'good');
+  log('La reina se mudó de cámara.', 'good');
+}
+function assignBuilders() {
+  for (const b of S.bees) {
+    if (b.spec !== 'constructora') continue;
+    const o = b.order;
+    if (o && o.t === 'obra') {
+      o.cells = o.cells.filter(pendingWork);
+      if (!o.cells.length && b.task !== 'sacar') endOrder(b, 'obra');
+      else if (o.cells.length && !o.cells.some(workable)) openWay(o);
+    }
+    if (b.order && b.order.t === 'obra') { if (b.job !== 'cavar') { b.job = 'cavar'; b.task = 'cavar'; b.digCell = null; b.load = 0; } }
+    else if (b.job === 'cavar') { b.job = null; b.digCell = null; b.task = null; b.load = 0; b.retarget = 0; }
+  }
+}
+function openWay(o) {
+  // si lo marcado está lejos, abren un túnel desde lo ya excavado
+  const goal = o.cells.filter(c => c.solid);
+  if (!goal.length) { if (!S.cells.some(c => c.plan && workable(c))) o.cells.forEach(cancelPlan); return; }
+  let best = null, bd = 1e9;
+  for (const f of S.cells) if (f.solid && neighbors(f).some(n => !n.solid)) for (const m of goal) { const d = dist(f, m); if (d < bd) { bd = d; best = f; } }
+  if (best) { best.mark = true; o.cells.push(best); }
+}
+
+// ----- dar, cambiar y terminar órdenes -----
+function setOrder(b, o) {
+  b.order = o; b.post = null; b.wait = 0; b.retarget = 0; b.digCell = null;
+  // si ya está afuera, cambia de rumbo ahí mismo (salvo que venga cargada: primero descarga)
+  if (o.t === 'explorar' && (b.state === 'explora' || b.state === 'vuelve')) { b.scout = true; b.state = 'explora'; b.fx = o.x; b.fy = o.y; }
+  if (o.t === 'comida' && (b.state === 'vuela' || b.state === 'liba' || (b.state === 'vuelve' && !b.carry))) { const w = pickWant(b); if (w) goSite(b, w); }
+}
+function endOrder(b, why, site) {
+  b.order = null; b.post = null; b.retarget = 0;
+  noteIdle(grp(b), why, site);
+}
+function noteIdle(g, why, site) {
+  const k = why + '|' + g + '|' + (site || '');
+  S.idleNotes[k] = (S.idleNotes[k] || 0) + 1; S.idleAt = S.day + 0.25;
+}
+function flushIdle() {
+  if (!S.idleAt || S.day < S.idleAt) return;
+  for (const [k, n] of Object.entries(S.idleNotes)) {
+    const [why, g, site] = k.split('|'), who = `${n} ${nameN(g, n)}`, wait = n > 1 ? 'esperan tu orden' : 'espera tu orden';
+    toast(why === 'obra' ? `✅ Obra terminada. 💤 ${who} ${wait}.` : why === 'comida' ? `💤 ${who} ${wait}: se acabó lo que buscaban en ${site}.`
+      : why === 'nace' ? `🐣 ${n > 1 ? 'Nacieron' : 'Nació'} ${who}: ${wait}.` : why === 'cera' ? `✅ Ya no cabe más cera. 💤 ${who} ${wait}.` : `🧭 ${who} volvió sin ver comida nueva: ${wait}.`, 'info');
+  }
+  S.idleNotes = {}; S.idleAt = 0;
+}
+function goHome(b, post = null) {
+  b.order = null; b.post = post; b.retarget = 0; b.raid = null;
+  if (b.state === 'sale') b.state = 'in';
+  else if (OUTSIDE.includes(b.state)) b.state = 'vuelve';
+}
+// qué trae en este viaje: lo que pediste, o un poco de cada cosa
+function pickWant(b) {
+  const o = b.order, f = o.f, has = k => (k === 'polen' ? f.pol : f.nec) >= 0.8;
+  if (f.gone) return null;
+  if (o.want !== 'todo') return has(o.want) ? o.want : null;
+  const next = b.want === 'nectar' ? 'polen' : 'nectar', other = next === 'polen' ? 'nectar' : 'polen';
+  return has(next) ? next : has(other) ? other : null;
+}
+function goSite(b, w) { const f = b.order.f; b.state = 'vuela'; b.flower = f; b.want = w; b.fx = f.x + rnd(-26, 26); b.fy = f.y + rnd(-14, 10); }
+function tripReady(b) {
+  const o = b.order;
+  if (!o) return false;
+  if (o.t === 'explorar') return true;
+  if (o.t !== 'comida') return false;
+  if (pickWant(b)) return true;
+  endOrder(b, 'comida', FLOWER_TYPES[o.f.t].nombre); return false;
+}
+function giveRally(b) {
+  const r = S.rally[b.spec];
+  if (r && !(r.f && r.f.gone)) { b.order = {...r}; return; }
+  if (WORKERS.includes(b.spec)) noteIdle(b.spec, 'nace');
+}
+
+// ----- elegir -----
+function selectBees(list) { S.sel = new Set(list.map(b => b.id)); $('tip').style.display = 'none'; renderOrders(); }
+function clearSel() { S.sel.clear(); renderOrders(); }
+function selectGroup(g, onlyIdle) {
+  if (!ORDERABLE.includes(g)) return toast(g === 'cuidadora' ? `🍼 Las ${plu('cuidadora')} cuidan la cría y limpian solas. No necesitan órdenes.` : 'Esperan dentro hasta el vuelo nupcial.', 'info');
+  const all = ofGroup(g), idle = all.filter(isIdle);
+  if (!all.length) return toast(`No tienes ${plu(g)}. Pídele una a la reina.`, 'bad');
+  // primero las que están sin tarea; si vuelves a tocar, todas
+  const cur = selBees(), same = cur.length === idle.length && idle.every(b => S.sel.has(b.id));
+  if (S.building) setBuilding(false);
+  setView(g === 'constructora' ? 'colmena' : 'mapa');
+  selectBees(idle.length && (onlyIdle || !same) ? idle : all);
+}
+function nextIdle() {
+  const gs = WORKERS.filter(g => S.bees.some(b => grp(b) === g && isIdle(b)));
+  if (!gs.length) return toast('👍 Todas tienen tarea.', 'good');
+  const cur = selBees()[0], i = cur ? gs.indexOf(grp(cur)) : -1;
+  selectGroup(gs[(i + 1) % gs.length], true);
+}
+function changeSel(d) {
+  const cur = selBees(); if (!cur.length) return;
+  if (d > 0) { const rest = ofGroup(grp(cur[0])).filter(b => !S.sel.has(b.id)).sort((a, b) => isIdle(b) - isIdle(a)); if (rest[0]) S.sel.add(rest[0].id); }
+  else if (cur.length > 1) S.sel.delete(cur[cur.length - 1].id);
+  renderOrders();
+}
+function beeHit(p, r) {
+  let best = null, bd = r;
+  for (const b of S.bees) {
+    if (S.view === 'mapa' ? !OUTSIDE.includes(b.state) : !['in', 'sale', 'entra'].includes(b.state)) continue;
+    const d = Math.hypot(b.x - p.x, b.y - p.y) + (ORDERABLE.includes(grp(b)) ? 0 : 6);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+
+// ----- tocar el mundo: elegir u ordenar. Devuelve true si ya se atendió -----
+let lastPick = {t: 0, x: 0, y: 0, g: null};
+function tapOrder(p, e) {
+  const now = performance.now(), touch = Math.max(14, 20 / cssScale());
+  // dos toques seguidos: todas las de ese tipo
+  if (lastPick.g && now - lastPick.t < 420 && Math.hypot(e.clientX - lastPick.x, e.clientY - lastPick.y) < 34) { const g = lastPick.g; lastPick.g = null; selectBees(ofGroup(g)); return true; }
+  const bs = selBees();
+  if (bs.length && giveTap(bs, p)) { lastPick.g = null; return true; }
+  const b = beeHit(p, bs.length ? touch * 0.8 : touch);
+  if (b && S.view === 'colmena') { const q = S.queen, dq = Math.min(Math.hypot(p.x - q.x, p.y - q.y), Math.hypot(p.x - q.x, p.y - q.y + 35)); if (dq < Math.hypot(b.x - p.x, b.y - p.y)) return false; }
+  if (!b) {
+    if (!bs.length || (S.view === 'colmena' && queenHit(p)) || (S.view === 'mapa' && enemyAt(p))) return false;
+    if (S.view === 'colmena') { const c = cellAt(p); if (c && !c.solid) { const post = {x: c.x, y: c.y}; bs.forEach(x => goHome(x, post)); ping(c.x, c.y); return true; } }
+    toast(hintFor(grp(bs[0])), 'info'); return true;
+  }
+  const g = grp(b);
+  if (!ORDERABLE.includes(g)) { selectGroup(g); return true; }
+  lastPick = {t: now, x: e.clientX, y: e.clientY, g};
+  selectBees([b]); return true;
+}
+function hintFor(g) {
+  if (g === 'constructora') return `Las ${plu(g)} trabajan dentro del nido: toca ahí dónde cavar.`;
+  if (g === 'recolectora') return S.view === 'mapa' ? 'Toca un sitio de comida del mapa para mandarlas.' : 'Abre el mapa 🗺️ y toca un sitio de comida.';
+  if (g === 'exploradora') return 'Abre el mapa 🗺️ y toca el punto que quieres descubrir.';
+  return S.view === 'mapa' ? 'Toca un enemigo para mandarlas a atacar.' : 'Abre el mapa 🗺️ y toca un enemigo, o toca un lugar del nido para que lo vigilen.';
+}
+function ping(x, y) { S.pings.push({x, y, t: performance.now(), v: S.view}); }
+const COLD = '❄️ En invierno no se puede salir: irán cuando llegue la primavera.';
+function giveTap(bs, p) {
+  const g = grp(bs[0]), n = bs.length;
+  if (S.view === 'mapa') {
+    if (Math.hypot(p.x - HIVE.x, p.y - HIVE.y) < 40) { bs.forEach(b => goHome(b)); ping(HIVE.x, HIVE.y); toast('🏠 Vuelven a casa.', 'info'); return true; }
+    if (g === 'recolectora') {
+      const f = siteAt(p); if (!f) return false;
+      if (!f.known) { toast('Todavía no saben llegar: espera a que la exploradora vuelva y lo enseñe.', 'info'); return true; }
+      const o = {t: 'comida', f, want: S.want};
+      if (S.want !== 'todo' && (S.want === 'polen' ? f.pol : f.nec) < 0.8) { toast(`Ahí no queda ${wantName(S.want)}. Elige otro sitio o cambia lo que traen.`, 'bad'); return true; }
+      bs.forEach(b => setOrder(b, {...o}));
+      if (S.rally.recolectora) S.rally.recolectora = o;
+      ping(f.x, f.y); toast(S.season === 3 ? COLD : `${n} ${nameN(g, n)} → ${FLOWER_TYPES[f.t].nombre}.`, 'good'); return true;
+    }
+    if (g === 'exploradora') {
+      const x = clamp(p.x, 20, W - 20), y = clamp(p.y, 20, H - 20);
+      bs.forEach((b, i) => setOrder(b, {t: 'explorar', x: clamp(x + (i ? rnd(-45, 45) : 0), 20, W - 20), y: clamp(y + (i ? rnd(-45, 45) : 0), 20, H - 20)}));
+      ping(x, y); if (S.season === 3) toast(COLD, 'info'); return true;
+    }
+    if (g === 'guerrera') { const en = enemyAt(p); if (!en) return false; sendRaid(en, 1, bs); ping(en.x, en.y); return true; }
+    return false;
+  }
+  if (g === 'constructora') {
+    const c = cellAt(p); if (!c || (!c.solid && !c.plan)) return false;
+    if (c.solid) c.mark = true;
+    const cells = workRegion(c);
+    bs.forEach(b => setOrder(b, {t: 'obra', cells: cells.slice()})); ping(c.x, c.y); return true;
+  }
+  return false;
+}
+const soil = () => ({abeja: 'la madera', hormiga: 'la tierra', termita: 'el barro'})[S.level.e];
+const wantName = w => w === 'polen' ? RN('polen') : isBug() ? RN('miel') : RN('nectar');
+const wantIcon = w => w === 'polen' ? RI('polen') : isBug() ? RI('miel') : RI('nectar');
+
+// ----- barra de las elegidas -----
+function doing(b) {
+  const o = b.order;
+  if (b.raid) return 'atacando'; if (!o) return grp(b) === 'guerrera' ? 'vigilando' : OUTSIDE.includes(b.state) ? 'volviendo' : '💤 sin tarea';
+  return o.t === 'obra' ? 'en la obra' : o.t === 'cera' ? 'haciendo cera' : o.t === 'explorar' ? 'explorando' : 'en ' + FLOWER_TYPES[o.f.t].nombre;
+}
+function renderOrders() {
+  const bs = selBees(), box = $('ordBar'), on = bs.length > 0 && !S.building;
+  document.body.classList.toggle('ordering', on);
+  const idle = S.bees.filter(isIdle).length;
+  $('idleBadge').style.display = idle ? 'flex' : 'none'; $('idleBadge').textContent = idle;
+  if (!on) { box.dataset.h = ''; return; }
+  const g = grp(bs[0]), all = ofGroup(g).length, btn = (a, t, o = '') => `<button data-a="${a}" class="${o}">${t}</button>`;
+  const acts = {}; for (const b of bs) { const d = doing(b); acts[d] = (acts[d] || 0) + 1; }
+  const what = Object.entries(acts).map(([k, v]) => bs.length > 1 && Object.keys(acts).length > 1 ? `${v} ${k}` : k).join(' · ');
+  const inMap = S.view === 'mapa';
+  let hint, h = '';
+  if (g === 'constructora') {
+    hint = inMap ? 'Trabajan dentro del nido' : `Toca ${soil()} donde quieras que caven`;
+    h = btn('obra', '🔨 Cavar o construir') + btn('reina', '👑 Mudar a la reina') + (isBug() ? '' : btn('cera', '🟨 Hacer cera', bs.every(b => b.order && b.order.t === 'cera') ? 'on' : ''));
+    if (!isBug() && bs.some(b => b.order && b.order.t === 'cera')) h += btn('rally', '🔁 Las nuevas igual', S.rally[g] ? 'on' : '');
+  } else if (g === 'recolectora') {
+    hint = inMap ? 'Toca el sitio de comida a donde van' : 'Abre el mapa para elegir el sitio';
+    h = `<span class="seg">${['todo', 'nectar', 'polen'].map(w => btn('w-' + w, w === 'todo' ? 'De todo' : wantIcon(w) + ' ' + wantName(w), S.want === w ? 'on' : '')).join('')}</span>`;
+    if (bs.some(b => b.order)) h += btn('rally', '🔁 Las nuevas igual', S.rally[g] ? 'on' : '');
+  } else if (g === 'exploradora') hint = inMap ? 'Toca el punto que quieres descubrir' : 'Abre el mapa para elegir a dónde van';
+  else hint = inMap ? 'Toca un enemigo para atacarlo' : 'Toca un lugar del nido para que lo vigilen';
+  if (!inMap && g !== 'constructora') h = btn('mapa', '🗺️ Ir al mapa', 'go') + h;
+  if (inMap && g === 'constructora') h = btn('nido', '🏠 Ir al nido', 'go') + h;
+  if (bs.some(b => b.order || b.raid)) h += btn('stop', g === 'constructora' ? '✋ Parar' : '🏠 Que vuelvan');
+  const html = `<div class="ot"><div class="oa">${CARDS[g].art ? cardArt(g) : CARDS[g].i}</div><div class="on1"><b>${bs.length}/${all} ${nameN(g, all)}</b><small>${what}</small></div>${btn('less', '−', 'pm')}${btn('more', '+', 'pm')}${btn('x', '✕', 'pm')}</div><div class="oh">👉 ${hint}</div><div class="ob">${h}</div>`;
+  if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
+}
+function orderButton(a) {
+  const bs = selBees(); if (!bs.length) return;
+  const g = grp(bs[0]);
+  if (a === 'x') return clearSel();
+  if (a === 'less') return changeSel(-1);
+  if (a === 'more') return changeSel(1);
+  if (a === 'mapa' || a === 'nido') setView(a === 'mapa' ? 'mapa' : 'colmena');
+  else if (a === 'obra') selectTool('excavar');
+  else if (a === 'reina') selectTool('reina');
+  else if (a === 'cera') { bs.forEach(b => setOrder(b, {t: 'cera'})); if (S.res.miel <= 6) toast('Hace falta más de 6 de miel para fabricar cera.', 'bad'); }
+  else if (a === 'stop') bs.forEach(b => goHome(b));
+  else if (a === 'rally') {
+    if (S.rally[g]) S.rally[g] = null;
+    else { const b = bs.find(b => b.order && b.order.t !== 'obra'); if (b) { S.rally[g] = {...b.order}; toast(`🔁 Las ${plu(g)} que nazcan harán lo mismo.`, 'good'); } }
+  }
+  else if (a.startsWith('w-')) {
+    S.want = a.slice(2);
+    for (const b of bs) if (b.order && b.order.t === 'comida') b.order.want = S.want;
+    if (S.rally.recolectora) S.rally.recolectora.want = S.want;
+  }
+  renderOrders();
+}
+function drawOrderMark(b) {
+  if (S.sel.has(b.id)) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 13, 0, 7); ctx.stroke(); }
+  if (isIdle(b)) { ctx.font = '10px serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('💤', b.x + 8, b.y - 9); }
+}
+function drawPlans() {
+  for (const c of S.cells) if (c.plan) {
+    const k = clamp(c.work / CFG.obra, 0, 1), t = TOOLS.find(t => t.id === c.plan.t), r = SQ / 2 - 3;
+    ctx.beginPath(); if (S.sq) ctx.rect(c.x - r, c.y - r, r * 2, r * 2); else hexPath(c.x, c.y, CFG.hexR - 3);
+    ctx.fillStyle = '#7ec8ff30'; ctx.fill(); ctx.strokeStyle = '#a8dcff'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 0.8; ctx.font = '13px serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(t ? t.i : '🔨', c.x, c.y + 5); ctx.globalAlpha = 1;
+    if (k > 0) { ctx.fillStyle = '#0008'; ctx.fillRect(c.x - 11, c.y + 9, 22, 4); ctx.fillStyle = '#8fd16a'; ctx.fillRect(c.x - 11, c.y + 9, 22 * k, 4); }
+  }
+}
+function drawPings() {
+  const now = performance.now(); S.pings = S.pings.filter(g => now - g.t < 900);
+  for (const g of S.pings) if (g.v === S.view) { const k = (now - g.t) / 900; ctx.strokeStyle = `rgba(160,255,140,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y, 8 + k * 26, 0, 7); ctx.stroke(); }
+}
+function drawMapOrders() { // encima de la niebla: a dónde va cada una
+  ctx.textAlign = 'center';
+  for (const b of S.bees) {
+    const o = b.order, d = b.raid || (o && (o.f || (o.t === 'explorar' ? o : null))); if (!d) continue;
+    if (o && o.t === 'explorar') { ctx.font = '18px serif'; ctx.fillStyle = '#fff'; ctx.fillText('🚩', d.x + 5, d.y + 2); }
+    if (S.sel.has(b.id) && (OUTSIDE.includes(b.state))) { ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  for (const f of S.flowers) {
+    const n = S.bees.filter(b => b.order && b.order.f === f).length; if (!n) continue;
+    ctx.fillStyle = '#1d1108d9'; ctx.beginPath(); ctx.roundRect(f.x - 19, f.y - 52, 38, 19, 8); ctx.fill();
+    ctx.fillStyle = '#fff4dc'; ctx.font = 'bold 13px Trebuchet MS'; ctx.fillText(CARDS.recolectora.i + n, f.x, f.y - 38);
+  }
 }
 
 // ======================================================================
@@ -1118,6 +1425,8 @@ function randomCellPoint(filter) {
 function wanderTarget(b) {
   const r = b.role;
   let p = null;
+  if (WORKERS.includes(b.spec) && !b.order && !b.post) b.post = randomCellPoint(c => c.built && c.type !== 'reina'); // sin orden: espera quieta en un sitio
+  if (b.post && !b.order) { b.tx = b.post.x + rnd(-6, 6); b.ty = b.post.y + rnd(-6, 6); b.retarget = rnd(1.5, 3); return; }
   if (r === 'cuidadora' && Math.random() < 0.35) p = randomCellPoint(c => c.dirty);
   if (p) {}
   else if (r === 'cuidadora') p = randomCellPoint(c => c.brood && c.brood.age >= 3) || randomCellPoint(c => c.built && c.type === 'cria');
@@ -1132,17 +1441,6 @@ function wanderTarget(b) {
 function insideCavity(p, m = 0) {
   const nx = (p.x - CAV.cx) / (CAV.rx - m), ny = (p.y - CAV.cy) / (CAV.ry - m);
   return nx * nx + ny * ny <= 1;
-}
-function chooseFlower(wantPolen) {
-  let best = null, bestScore = 0;
-  for (const f of S.flowers) {
-    const T = FLOWER_TYPES[f.t];
-    const stock = wantPolen ? f.pol : f.nec;
-    if (stock < 0.8 || !f.known) continue;
-    const sc = stock * T.vis * rnd(0.6, 1.4) * (f.fav ? 3 : 1) / (1 + dist(f, HIVE) / 300);
-    if (sc > bestScore) { bestScore = sc; best = f; }
-  }
-  return best;
 }
 // azar con semilla: el mismo nivel siempre arranca igual
 function withSeed(str, fn) {
@@ -1199,8 +1497,6 @@ function moveTo(o, tx, ty, spd, dt) {
 }
 function animate(dt) {
   const season = S.season, winter = season === 3;
-  const C = counts();
-  const polNeed = S.res.polen < caps().polen * 0.25;
   // nadie sale a buscar enemigos: solo si atacan la entrada, todas las de adentro corren a defenderla a la vez
   const underAttack = S.hornets.some(h => h.state === 'pelea');
   for (const b of S.bees) {
@@ -1216,7 +1512,7 @@ function animate(dt) {
     b.defT = 0;
     if (b.state === 'in' && b.job === 'cavar') { digBehavior(b, dt); continue; }
     if (b.state === 'in') {
-      if ((b.role === 'recolectora' || b.role === 'exploradora') && !winter && (b.wait -= dt) <= 0) {
+      if (tripReady(b) && !winter && (b.wait -= dt) <= 0) {
         b.state = 'sale';
       } else {
         // invierno: racimo apretado alrededor de la reina
@@ -1233,13 +1529,10 @@ function animate(dt) {
         // sale al mapa exterior
         b.x = HIVE.x + rnd(-6, 6); b.y = HIVE.y + rnd(-6, 6);
         if (b.raid) { b.state = 'ataca'; b.fx = b.raid.x + rnd(-26, 26); b.fy = b.raid.y + rnd(-20, 20); continue; }
-        const tgt = b.role === 'exploradora' ? exploreTarget() : null;
-        if (tgt) { b.scout = true; b.state = 'explora'; b.fx = tgt.x; b.fy = tgt.y; continue; }
-        const mielNeed = S.res.miel < caps().miel * 0.3;
-        const wantPolen = Math.random() < clamp(S.prefPolen + (polNeed ? 0.3 : 0) - (mielNeed ? 0.35 : 0), 0, 1);
-        const f = chooseFlower(wantPolen) || chooseFlower(!wantPolen);
-        if (!f) { b.state = 'vuelve'; b.carry = null; b.flower = null; }
-        else { b.state = 'vuela'; b.flower = f; b.want = (wantPolen && f.pol >= 0.8) || f.nec < 0.8 ? 'polen' : 'nectar'; b.fx = f.x + rnd(-26, 26); b.fy = f.y + rnd(-14, 10); }
+        const o = b.order, w = o && o.t === 'comida' ? pickWant(b) : null;
+        if (o && o.t === 'explorar') { b.scout = true; b.state = 'explora'; b.fx = o.x; b.fy = o.y; }
+        else if (w) goSite(b, w);
+        else { b.state = 'vuelve'; b.carry = null; b.flower = null; }
       }
     } else if (b.state === 'ataca' || b.state === 'pelea') {
       const e = b.raid;
@@ -1252,7 +1545,7 @@ function animate(dt) {
     } else if (b.state === 'explora') {
       const wob = Math.sin(b.wing * 0.01) * 30;
       reveal(b.x, b.y, 62);
-      if (moveTo(b, b.fx + wob, b.fy, 140, dt)) { b.state = 'vuelve'; }
+      if (moveTo(b, b.fx + wob, b.fy, 140, dt)) { b.state = 'vuelve'; b.order = null; }
     } else if (b.state === 'vuela') {
       const wob = Math.sin(b.wing * 0.05) * 0.6;
       if (moveTo(b, b.fx, b.fy + wob, 230, dt)) { b.state = 'liba'; b.wait = 0.1; }
@@ -1281,6 +1574,7 @@ function animate(dt) {
             toast((isBug() ? `🐾 Una ${CARDS.exploradora.n.toLowerCase()} dejó un rastro de olor: ¡` : `💃 Una exploradora bailó la danza del meneo: ¡`) + `${found.length > 1 ? found.length + ' sitios nuevos' : 'un sitio nuevo'}! (${names}) · Mira el mapa 🗺️`, 'good');
             log(`Exploradora encontró: ${names}.`, 'good');
           }
+          else if (!b.order) noteIdle('exploradora', 'explorar');
           b.age += 0.3;
         }
         if (b.carry) {
@@ -1309,12 +1603,12 @@ function animate(dt) {
     }
     if (!q.target && (q.wait -= dt) <= 0) {
       q.wait = rnd(0.3, 0.7);
-      const p = randomCellPoint(c => c.built && c.type === 'cria') || {x: CAV.cx, y: CAV.cy};
-      q.tx = p.x; q.ty = p.y;
+      const h = S.queenHome; // descansa en su cámara
+      if (h) { q.tx = h.x + rnd(-3, 3); q.ty = h.y + rnd(-3, 3); } else { q.tx = q.x; q.ty = q.y; }
     }
   }
   if (q.target) { q.tx = q.target.x; q.ty = q.target.y; }
-  const arrived = navMove(q, q.tx, q.ty, 26, dt);
+  const arrived = navMove(q, q.tx, q.ty, S.queenHome && !q.target && dist(q, S.queenHome) > 60 ? 45 : 26, dt);
   if (arrived && q.target && q.layAcc >= 1) {
     let caste = CELL_CASTE[q.target.type], spec = null;
     if (q.target.type === 'cria') {
@@ -1348,18 +1642,23 @@ function digBehavior(b, dt) {
     return;
   }
   let c = b.digCell;
-  if (!c || !c.solid || !c.mark || !neighbors(c).some(n => !n.solid)) {
-    const ts = digTargets();
+  if (!c || !workable(c) || !b.order || !b.order.cells.includes(c)) {
+    const ts = b.order ? b.order.cells.filter(workable) : [];
     if (!ts.length) { b.digCell = null; navMove(b, b.tx, b.ty, b.speed, dt); return; }
     ts.sort((p, q) => dist(p, b) - dist(q, b));
     c = b.digCell = ts[Math.min(ts.length - 1, rint(0, 1))];
+    if (!c.solid) b.ap = {x: c.x + rnd(-7, 7), y: c.y + rnd(-7, 7)};
+    else {
     const open = neighbors(c).filter(n => !n.solid).sort((p, q) => dist(p, b) - dist(q, b))[0];
     b.ap = {x: c.x * 0.5 + open.x * 0.5 + rnd(-5, 5), y: c.y * 0.5 + open.y * 0.5 + rnd(-5, 5)};
+    }
   }
   if (navMove(b, b.ap.x, b.ap.y, b.speed * 1.2, dt)) {
     b.angle = Math.atan2(c.y - b.y, c.x - b.x) + Math.sin(b.wing * 0.3) * 0.25;
     const w = dt * (S.season === 3 ? 0.6 : 1);
-    c.work += w; b.load += w;
+    c.work += w;
+    if (!c.solid) { if (Math.random() < dt * 12) addFx('polvo', b.x, b.y); if (c.work >= CFG.obra) finishPlan(c); return; }
+    b.load += w;
     if (Math.random() < dt * 25) addFx('polvo', b.x + Math.cos(b.angle) * 8, b.y + Math.sin(b.angle) * 8);
     if (c.work >= c.hard) digOut(c);
     if (b.load >= CFG.dig.carga) b.task = 'sacar';
@@ -1556,8 +1855,8 @@ function hexTile(n, x, y, alpha = 1) {
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(i, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = 1; return true;
 }
-const ROOM_TILE = {hormiga: {miel: 'comida', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'},
-  termita: {miel: 'suelo2', polen: 'comida', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'}};
+const ROOM_TILE = {hormiga: {miel: 'comida', polen: 'comida', reina: 'reina', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'},
+  termita: {miel: 'suelo2', polen: 'comida', reina: 'reina', cria: 'guarderia', real: 'reina', soldado: 'cuartel', zangano: 'guarderia'}};
 function preloadTiles(e) {
   if (e === 'abeja') ['nudo', 'borde-izq', 'borde-der', 'borde-arriba', 'borde-abajo', 'madera1', 'madera2', 'madera3', 'madera4', 'vacia', 'operculada', 'miel', 'mieltapada', 'polen', 'real', 'guardia'].forEach(n => tileI('abeja-' + n));
   else ['roca1', 'roca2', 'roca3', 'roca4', 'suelo1', 'suelo2', 'suelo3', 'suelo4', 'piedra', 'comida', 'guarderia', 'reina', 'cuartel'].forEach(n => tileI(e + '-' + n));
@@ -1761,7 +2060,7 @@ function drawCells(hover) {
     }
     // con texturas: celda de cera ilustrada según su contenido
     if (tileOk('abeja-vacia')) {
-      const base = c.type === 'real' ? 'abeja-real' : c.type === 'soldado' ? 'abeja-guardia' : 'abeja-vacia';
+      const base = c.type === 'real' || c.type === 'reina' ? 'abeja-real' : c.type === 'soldado' ? 'abeja-guardia' : 'abeja-vacia';
       hexTile(base, c.x, c.y);
       if (c.dirty) { hexPath(c.x, c.y, R - 4); ctx.fillStyle = '#4a2a1066'; ctx.fill(); }
       if (c.type === 'zangano') { hexPath(c.x, c.y, R - 1); ctx.strokeStyle = '#8a6420'; ctx.lineWidth = 2.4; ctx.stroke(); }
@@ -1849,7 +2148,7 @@ function drawSolid(c, now, digging) {
   }
 }
 const ROOM_BASE = {cria: 'Guardería', miel: 'Almacén de miel', polen: 'Despensa'};
-const ROOM_NAMES = {cria: 'Guardería', miel: 'Almacén de miel', polen: 'Despensa', zangano: 'Zanganera', real: 'Cámara real', soldado: 'Cuartel'};
+const ROOM_NAMES = {cria: 'Guardería', miel: 'Almacén de miel', polen: 'Despensa', reina: 'Cámara de la reina', zangano: 'Zanganera', real: 'Cámara real', soldado: 'Cuartel'};
 let rooms = [], roomsT = 0;
 function computeRooms() {
   rooms = [];
@@ -1858,7 +2157,7 @@ function computeRooms() {
     if (!c.built || !c.type || seen.has(c)) continue;
     const comp = [c]; seen.add(c);
     for (let i = 0; i < comp.length; i++) for (const n of neighbors(comp[i])) if (n.built && n.type === c.type && !seen.has(n)) { seen.add(n); comp.push(n); }
-    if (comp.length >= 3 || c.type === 'real') {
+    if (comp.length >= 3 || c.type === 'real' || c.type === 'reina') {
       const x = comp.reduce((a, k) => a + k.x, 0) / comp.length, y = comp.reduce((a, k) => a + k.y, 0) / comp.length + 4;
       rooms.push({type: c.type, n: comp.length, x, y});
     }
@@ -1870,10 +2169,11 @@ function drawRooms() {
   ctx.textAlign = 'center'; ctx.font = 'bold 12px Trebuchet MS'; ctx.lineJoin = 'round';
   const placed = [];
   for (const r of rooms.sort((a, b) => b.n - a.n)) {
+    if (r.type === 'reina' && !S.building) continue; // la reina ya se ve ahí
     if (placed.some(p => Math.abs(p.x - r.x) < 90 && Math.abs(p.y - r.y) < 16)) r.y += 18;
     if (placed.some(p => Math.abs(p.x - r.x) < 90 && Math.abs(p.y - r.y) < 16)) continue;
     placed.push(r);
-    const t = `${ROOM_NAMES[r.type]}${r.type === 'real' ? '' : ' · ' + r.n}`;
+    const t = `${ROOM_NAMES[r.type]}${r.type === 'real' || r.type === 'reina' ? '' : ' · ' + r.n}`;
     ctx.globalAlpha = S.building ? 0.95 : 0.7;
     ctx.strokeStyle = '#1d1108'; ctx.lineWidth = 4; ctx.strokeText(t, r.x, r.y);
     ctx.fillStyle = '#fff4dc'; ctx.fillText(t, r.x, r.y);
@@ -2230,7 +2530,6 @@ function drawMap(now) {
   for (const f of S.flowers) {
     if (f.known) {
       drawFlowerPatch(f);
-      if (f.fav) { ctx.font = '16px serif'; ctx.textAlign = 'center'; ctx.fillText('⭐', f.x, f.y - 34); }
       // barrita de cuánto queda
       const T = FLOWER_TYPES[f.t], k = clamp((f.nec + f.pol) / (f.tot0 || 35), 0, 1);
       ctx.fillStyle = '#0006'; ctx.fillRect(f.x - 20, f.y + 22, 40, 4); ctx.fillStyle = '#ffd23f'; ctx.fillRect(f.x - 20, f.y + 22, 40 * k, 4);
@@ -2278,8 +2577,11 @@ function drawMap(now) {
   for (const h of S.hornets) if (h.state === 'llega') { const k = clamp((W + 30 - h.x) / (W + 30 - ENT_OUT.x), 0, 1); drawHornetMini(W - 30 + (HIVE.x + 40 - (W - 30)) * k, 120 + (HIVE.y - 120) * k); }
   // niebla
   ctx.drawImage(fogC, 0, 0);
+  for (const b of S.bees) if (S.sel.has(b.id) && OUTSIDE.includes(b.state)) drawOrderMark(b);
+  drawMapOrders(); drawPings();
 }
 function drawMapHud() {
+  if (S.sel.size) return;
   // resumen fijo en la pantalla (no se mueve con el zoom)
   ctx.save(); ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   const sh = stageEl.clientHeight - (stageEl.clientWidth < 760 ? 78 : 0);
@@ -2289,7 +2591,7 @@ function drawMapHud() {
   const known = S.flowers.filter(f => f.known).length, out = S.bees.filter(b => b.state === 'vuela' || b.state === 'liba' || b.state === 'vuelve' || b.state === 'explora').length;
   const en = S.enemies || [], seenE = en.filter(e => isSeen(e.x, e.y)).length;
   ctx.fillText(`⚔️ ${en.filter(e => e.dead).length}/${en.length} destruidas · 👁️ ${seenE} vistas · 🌼 ${known} sitios`, 26, H - 38);
-  ctx.fillStyle = '#d9c3a0'; ctx.font = '11.5px Trebuchet MS'; ctx.fillText(T(seenE ? 'Toca una colmena enemiga para atacar · flores = ⭐' : 'Cría exploradoras 🧭 para encontrar a los enemigos'), 26, H - 22);
+  ctx.fillStyle = '#d9c3a0'; ctx.font = '11.5px Trebuchet MS'; ctx.fillText(T(seenE ? 'Toca una colmena enemiga para atacarla' : 'Manda exploradoras 🧭 a la niebla para encontrarlos'), 26, H - 22);
   ctx.restore();
 }
 function drawHornetMini(x, y) {
@@ -2312,13 +2614,15 @@ function render(realDt) {
   ctx.fillStyle = '#ffd8a018';
   for (const m of motes) { ctx.beginPath(); ctx.arc(m.x + Math.sin(now * 0.3 + m.p) * 8, m.y + Math.cos(now * 0.2 + m.p) * 6, m.s, 0, 7); ctx.fill(); }
   drawCells(hoverCell);
+  drawPlans();
   drawRooms();
   // abejas dentro
   for (const b of S.bees) if (b.state === 'in' || b.state === 'sale' || b.state === 'entra') drawBee(b.x, b.y, b.angle, b.caste === 'obrera' ? (b.spec === 'soldado' ? 'soldado' : 'obrera') : b.caste, false, b.task === 'sacar' ? {t: 'astilla'} : b.carry, 1.15, b.id, beeMoving(b), beeSkin(b), beeRowIn(b));
   for (const b of S.bees) if (b.state === 'in' && (b.caste === 'zangano' || b.caste === 'princesa') && isBug()) drawWings(b, false);
   if (S.king) drawBee(S.king.x, S.king.y, S.king.angle, 'reina', false, null, 1.1, 9, beeMoving(S.king), 'rey', beeMoving(S.king) ? ROW.caminar : ROW.quieta);
   drawBee(S.queen.x, S.queen.y, S.queen.angle, 'reina', false, null, 1.3, 7, beeMoving(S.queen), 'reina', beeMoving(S.queen) ? ROW.caminar : S.queen.target && dist(S.queen, S.queen.target) < 12 ? ROW.trabajar : ROW.quieta);
-  drawQueenHalo();
+  for (const b of S.bees) if (b.state === 'in' || b.state === 'sale' || b.state === 'entra') drawOrderMark(b);
+  drawQueenHalo(); drawPings();
   // corteza sobre el túnel para que las abejas “entren”
   for (const b of S.bees) if (b.state === 'nupcial') { drawBee(b.x, b.y, b.angle, b.caste, b.fly === 2, null, 1.15, b.id, true, beeSkin(b), ROW.caminar); if (isBug()) drawWings(b, true); }
   for (const b of S.bees) if (b.state === 'tunel') drawBee(b.x, b.y, b.angle, 'obrera', false, b.carry, 0.9, b.id, true, beeSkin(b), ROW.caminar);
@@ -2362,13 +2666,15 @@ function selectTool(id) {
   S.tool = id; renderTools();
   const T = TOOLS.find(x => x.id === id);
   $('digInfo').dataset.tool = T.id;
+  const on = $('tools').querySelector('.on'); if (on) $('tools').scrollLeft = on.offsetLeft - 90;
 }
 function setBuilding(on) {
   S.building = on; document.body.classList.toggle('building', on);
   $('buildBtn').classList.toggle('on', on);
+  if (on) { const b = selBees()[0]; if (b && grp(b) !== 'constructora') S.sel.clear(); }
   if (on) { if (S.view === 'mapa') setView('colmena'); if (S.tool === 'observar') S.tool = 'excavar'; }
   else S.tool = 'observar';
-  renderTools();
+  renderTools(); renderOrders();
 }
 let toastCount = 0;
 // ----- textos de cada especie: nada de abejas, panal ni polen en hormigas y termitas -----
@@ -2458,11 +2764,11 @@ function updateHUD() {
   $('sDay').textContent = `día ${Math.floor(S.day % CFG.seasonDays) + 1}/${CFG.seasonDays}` + (year > 1 ? ` · año ${year}` : '');
   const C = counts();
   // abejas por tipo (esquina)
-  const show = [['🍼', C.cuidadora], ['🧱', C.constructora + C.excavadora], ['🌼', C.recolectora], ['🧭', C.exploradora], ['🛡️', C.guerrera + C.soldado]];
-  if (C.zangano) show.push(['♂️', C.zangano]);
-  if (C.princesa) show.push(['👸', C.princesa]);
-  if (C.asalto) show.push(['⚔️', C.asalto]);
-  $('beeRow').innerHTML = show.map(([i, n]) => `<span>${i} <b>${n}</b></span>`).join('');
+  const bg = g => S.bees.filter(b => grp(b) === g), sg = selBees()[0];
+  const show = ['cuidadora', ...ORDERABLE]; if (C.zangano) show.push('zangano'); if (C.princesa) show.push('princesa');
+  const rowH = show.map(g => { const l = bg(g), z = l.filter(isIdle).length; return `<button data-g="${g}" class="${ORDERABLE.includes(g) ? '' : 'auto'}${sg && grp(sg) === g ? ' on' : ''}" aria-label="${CARDS[g].n}">${CARDS[g].i} <b>${l.length}</b>${z ? `<i>💤${z}</i>` : ''}</button>`; }).join('');
+  if ($('beeRow').dataset.h !== rowH) { $('beeRow').dataset.h = rowH; $('beeRow').innerHTML = rowH; }
+  renderOrders();
   // objetivo actual
   if (S.level && S.final) {
     const st = finalSteps().find(x => x.c < x.g);
@@ -2480,8 +2786,9 @@ function updateHUD() {
     $('popTotal').textContent = T(C.total + ' abejas');
     const order = ['cuidadora', 'constructora', 'excavadora', 'recolectora', 'exploradora', 'guerrera', 'soldado', 'zangano', 'princesa'];
     const mx = Math.max(1, ...order.map(k => C[k]));
-    $('roles').innerHTML = order.filter(k => C[k] || ['cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera'].includes(k)).map(k =>
-      `<div class="role"><span>${ROLE_INFO[k].i}</span><div><div>${ROLE_INFO[k].n}</div><div class="rb"><i style="width:${C[k] / mx * 100}%"></i></div></div><b style="text-align:right">${C[k]}</b></div>`).join('');
+    const rolesH = order.filter(k => C[k] || ['cuidadora', 'constructora', 'recolectora', 'exploradora', 'guerrera'].includes(k)).map(k =>
+      `<div class="role" data-g="${k === 'excavadora' ? 'constructora' : k === 'soldado' ? 'guerrera' : k}" style="cursor:pointer;min-height:32px"><span>${ROLE_INFO[k].i}</span><div><div>${ROLE_INFO[k].n}</div><div class="rb"><i style="width:${C[k] / mx * 100}%"></i></div></div><b style="text-align:right">${C[k]}</b></div>`).join('');
+    if ($('roles').dataset.h !== rolesH) { $('roles').dataset.h = rolesH; $('roles').innerHTML = rolesH; }
     $('broodN').textContent = S.cells.filter(c => c.brood).length;
     $('queenInfo').textContent = `👑 ${S.queen.eggs} huevos puestos`;
   }
@@ -2494,9 +2801,12 @@ function updateHUD() {
   }
   // modo construir
   if (S.building) {
-    const marked = S.cells.filter(c => c.solid && c.mark).length;
+    const todo = S.cells.filter(pendingWork), taken = new Set(S.bees.flatMap(b => b.order && b.order.t === 'obra' ? b.order.cells : []));
+    const marked = todo.length, free = todo.filter(c => !taken.has(c)).length, ns = selBees().length;
     const t = S.tool;
-    $('digInfo').textContent = t === 'excavar' ? (marked ? `⛏️ ${marked} marcadas · ${C.excavadora} constructoras cavando` + (C.constructora + C.excavadora ? '' : ' · ¡no tienes constructoras!') : (isBug() ? `Arrastra sobre la ${RN('cera')} para marcar qué cavar` : 'Arrastra sobre la madera para marcar qué cavar'))
+    $('digInfo').textContent = marked && (t === 'excavar' || free) ? `🔨 ${marked} en obra · ${C.excavadora} trabajando` + (free ? ` · ⚠️ ${free} sin nadie: elige ${plu('constructora')} y tócalas` : '')
+      : t === 'excavar' ? (ns ? `Lo que marques lo harán tus ${ns} elegidas` : `Arrastra sobre ${soil()} para marcar qué cavar`)
+      : t === 'reina' ? 'Toca un lugar excavado: ahí harán la nueva cámara y la reina se mudará'
       : t === 'demoler' ? (isBug() ? 'Toca túneles vacíos para taparlos, o cámaras para vaciarlas' : 'Toca celdas vacías para quitarlas (recuperas media cera)')
       : (isBug() ? `Arrastra sobre lo excavado para armar la cámara · ${RI('cera')} ${Math.floor(R.cera)} ${RN('cera')}` : `Arrastra sobre el espacio excavado, pegado al panal · 🟨 ${Math.floor(R.cera)} cera`);
   }
@@ -2514,14 +2824,15 @@ function cellInfo(c) {
     let s = `<b>${c.nudo ? 'Nudo de madera dura' : c.edge ? 'Pared del tronco' : 'Madera podrida'}</b><br>Trabajo para excavar: ${c.hard.toFixed(1)} abeja-días`;
     if (c.work > 0) s += `<br>Avance: ${Math.round(c.work / c.hard * 100)}%`;
     if (c.loot && c.depth <= 2) s += '<br><span style="color:#ffe08a">✦ Algo brilla ahí dentro…</span>';
-    s += c.mark ? '<br><i>Marcada para excavar.</i>' : '<br><i>Usa ⛏️ Excavar para marcarla.</i>';
+    s += c.mark ? '<br><i>Marcada para excavar.</i>' : '<br><i>Elige constructoras y toca aquí, o márcala con ⛏️ Excavar.</i>';
     return s;
   }
+  if (c.plan) return `<b>En obra</b><br>Falta que tus ${plu('constructora')} lo construyan.`;
   if (!c.built) {
     const can = neighbors(c).some(n => n.built);
     return can ? '<b>Espacio excavado</b><br>Se puede construir panal aquí.' : '<b>Espacio excavado</b><br>Construye pegado al panal para llegar aquí.';
   }
-  const names = {cria: '🥚 Celda de cría', miel: '🍯 Celda de miel', polen: '🌼 Celda de polen', zangano: '♂️ Celda de zángano', real: '👑 Celda real', soldado: '⚔️ Celda de soldado'};
+  const names = {reina: '👑 Cámara de la reina', cria: '🥚 Celda de cría', miel: '🍯 Celda de miel', polen: '🌼 Celda de polen', zangano: '♂️ Celda de zángano', real: '👑 Celda real', soldado: '⚔️ Celda de soldado'};
   let s = `<b>${names[c.type] || 'Panal'}</b>`;
   if (c.brood && c.brood.spec && CARDS[c.brood.spec]) s = `<b>${CARDS[c.brood.spec].i} Celda de cría: ${CARDS[c.brood.spec].n.toLowerCase()}</b>`;
   if (c.brood) {
@@ -2556,9 +2867,9 @@ function infoAt(p) {
   if (S.view === 'mapa') {
     const f = siteAt(p);
     if (f && !f.known) return '<b>¿Flores?</b><br>Una exploradora lo vio. Al volver a la colmena bailará para enseñarlo.';
-    if (f) { const T = FLOWER_TYPES[f.t]; return `<b>${T.nombre}</b>${f.fav ? ' ⭐' : ''}<br>${isBug() ? `Da ${RI('miel')} ${RN('miel')} (${(f.nec / 2).toFixed(1)}) · ${RI('polen')} ${RN('polen')} (${f.pol.toFixed(1)})` : `Néctar ${f.nec.toFixed(1)} · Polen ${f.pol.toFixed(1)}`}<br>Distancia: ${Math.round(Math.hypot(f.x - HIVE.x, f.y - HIVE.y) / 4)} m · riqueza ×${f.rich.toFixed(1)}` + (f.t === 'rojo' ? '<br><i>Las abejas casi no ven el rojo.</i>' : f.t === 'morado' ? '<br><i>El violeta es el color que mejor aprenden.</i>' : '') + '<br><small>Toca para marcar prioridad ⭐</small>'; }
+    if (f) { const T = FLOWER_TYPES[f.t]; return `<b>${T.nombre}</b><br>${isBug() ? `Da ${RI('miel')} ${RN('miel')} (${(f.nec / 2).toFixed(1)}) · ${RI('polen')} ${RN('polen')} (${f.pol.toFixed(1)})` : `Néctar ${f.nec.toFixed(1)} · Polen ${f.pol.toFixed(1)}`}<br>Distancia: ${Math.round(Math.hypot(f.x - HIVE.x, f.y - HIVE.y) / 4)} m · riqueza ×${f.rich.toFixed(1)}` + (f.t === 'rojo' ? '<br><i>Las abejas casi no ven el rojo.</i>' : f.t === 'morado' ? '<br><i>El violeta es el color que mejor aprenden.</i>' : '') + '<br><small>Elige recolectoras y toca aquí para mandarlas.</small>'; }
     if (Math.hypot(p.x - HIVE.x, p.y - HIVE.y) < 36) return `<b>${SP().casa}</b><br>${SP().hueco}`;
-    if (!isSeen(p.x, p.y)) return '<b>Sin explorar</b><br>Cría exploradoras 🧭 para descubrir lo que hay aquí.';
+    if (!isSeen(p.x, p.y)) return '<b>Sin explorar</b><br>Elige exploradoras 🧭 y toca aquí para descubrirlo.';
     return '';
   }
   const h = S.hornets.find(h => Math.hypot(h.x - p.x, h.y - p.y) < 30);
@@ -2603,6 +2914,7 @@ cv.addEventListener('pointerdown', e => {
   if (paints) {
     const c = cellAt(p);
     painting = true;
+    S.crew = pickCrew(); // el mismo equipo hace todo lo que marques en este trazo
     if (c && S.tool === 'excavar') paintMark = !c.mark;
     if (c) applyTool(c);
     if (e.pointerType !== 'mouse') { hoverCell = c; }
@@ -2641,17 +2953,17 @@ function endPtr(e) {
   if (gest && gest.type === 'pan' && gest.moved < 9 && performance.now() - gest.t < 500) {
     // toque corto: información y, en el mapa, prioridad
     const p = toWorld(e);
+    if (tapOrder(p, e)) { gest = null; painting = false; hoverCell = null; return; }
     if (S.view === 'colmena' && queenHit(p)) { openModal('prodModal'); $('tip').style.display = 'none'; }
     else if (S.view === 'mapa' && enemyAt(p)) openRaid(enemyAt(p));
-    else if (S.view === 'mapa') { const f = siteAt(p); if (f && f.known) { f.fav = !f.fav; toast(f.fav ? `⭐ Las recolectoras preferirán ${FLOWER_TYPES[f.t].nombre}.` : 'Prioridad quitada.', 'info'); } }
-    else hoverCell = cellAt(p);
+    else if (S.view === 'colmena') hoverCell = cellAt(p);
     showTip(infoAt(p), e.clientX, e.clientY, true);
   } else if (gest && gest.type === 'paint' && e.pointerType !== 'mouse') {
     const wp = toWorld(e), c = cellAt(wp);
     if (gest.moved < 9 && queenHit(wp)) openModal('prodModal');
     else if (c && gest.moved < 9) showTip(cellInfo(c), e.clientX, e.clientY, true);
   }
-  if (ptrs.size === 0) { gest = null; painting = false; if (e.pointerType !== 'mouse') hoverCell = null; }
+  if (ptrs.size === 0) { gest = null; painting = false; S.crew = null; if (e.pointerType !== 'mouse') hoverCell = null; }
   else if (ptrs.size === 1) { const [q] = [...ptrs.values()]; gest = {type: 'pan', sx: q.x, sy: q.y, lx: q.x, ly: q.y, t: 0, moved: 99}; }
 }
 cv.addEventListener('pointerup', endPtr);
@@ -2669,7 +2981,8 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); setSpeed(S.speed ? 0 : S.prevSpeed || 0.4); }
   if (e.key === 'm' || e.key === 'M') setView(S.view === 'mapa' ? 'colmena' : 'mapa');
   if (e.key === 'b' || e.key === 'B') setBuilding(!S.building);
-  if (e.key === 'Escape') { setBuilding(false); document.querySelectorAll('.modal.sheet').forEach(m => m.style.display = 'none'); }
+  if (e.key === '.') nextIdle();
+  if (e.key === 'Escape') { setBuilding(false); clearSel(); document.querySelectorAll('.modal.sheet').forEach(m => m.style.display = 'none'); }
   const t = TOOLS.find(t => t.k === e.key); if (t) selectTool(t.id);
 });
 function setSpeed(s) {
@@ -2678,14 +2991,18 @@ function setSpeed(s) {
   document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === s));
 }
 document.querySelectorAll('#speed button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
-$('pref').oninput = e => { S.prefPolen = e.target.value / 100; prefText(); };
-function prefText() { const p = Math.round(S.prefPolen * 100); $('prefTxt').textContent = `${100 - p}% buscan ${isBug() ? RN('miel') : RN('nectar')} · ${p}% buscan ${RN('polen')}`; }
+$('idleBtn').onclick = nextIdle;
+$('ordBar').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) orderButton(b.dataset.a); });
+$('beeRow').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) selectGroup(b.dataset.g); });
+$('roles').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { $('colModal').style.display = 'none'; selectGroup(b.dataset.g); } });
+$('moveQueenBtn').onclick = () => { $('prodModal').style.display = 'none'; setView('colmena'); selectTool('reina'); };
 $('bola').onclick = useBola;
 function setView(v) {
   S.view = v; hoverCell = null;
   if (v === 'mapa' && S.building) setBuilding(false);
   $('viewIcon').textContent = v === 'mapa' ? '🏠' : '🗺️';
   $('viewTxt').textContent = v === 'mapa' ? SP().btn : 'Exterior';
+  renderOrders();
 }
 $('viewBtn').onclick = () => setView(S.view === 'mapa' ? 'colmena' : 'mapa');
 $('repeat').onchange = e => { S.repeat = e.target.checked; };
@@ -2884,9 +3201,13 @@ function destroyEnemy(e) {
   toast(`💥 ¡Destruiste: ${enemyName(e)}! Botín: ${got.join(' ')}.` + (left ? ` Quedan ${left}.` : ''), 'good');
   log(`${enemyName(e)} destruida. Botín: ${got.join(' ')}.`, 'good');
 }
-function sendRaid(e, frac) {
+function sendRaid(e, frac, only) {
   if (S.season === 3) { toast('❄️ En invierno hace demasiado frío para volar.', 'bad'); return; }
-  const pool = S.bees.filter(b => (b.role === 'guerrera' || b.role === 'soldado') && b.state === 'in' && !b.raid);
+  // las que ya están peleando cambian de objetivo
+  const out = only ? only.filter(b => b.state === 'ataca' || b.state === 'pelea') : [];
+  for (const b of out) { b.raid = e; b.state = 'ataca'; b.fx = e.x + rnd(-26, 26); b.fy = e.y + rnd(-20, 20); }
+  const pool = (only || S.bees).filter(b => grp(b) === 'guerrera' && b.state === 'in' && !b.raid);
+  if (out.length && !pool.length) return;
   const n = Math.ceil(pool.length * frac);
   if (!n) { toast(`No tienes ${plu('guerrera')} ni ${plu('soldado')} en casa. Críalos tocando a la reina.`, 'bad'); return; }
   pool.sort((a, b) => (b.caste === 'soldado') - (a.caste === 'soldado'));
@@ -3114,7 +3435,7 @@ function prepareLevel(id) {
   for (const k in cams) Object.assign(cams[k], {uz: 1, px: 0, py: 0});
   hoverCell = null; raidTarget = null;
   $('log').innerHTML = '';
-  resize(); renderTools(); renderCards(); renderProd(); prefText(); showFact(); updateHUD();
+  resize(); renderTools(); renderCards(); renderProd(); showFact(); updateHUD();
   log(`Mundo ${L.w}: ${L.n}. Una reina y ${S.bees.length} obreras se mudan al tronco hueco.`, 'info');
 }
 function startLevel(id) {
@@ -3123,7 +3444,10 @@ function startLevel(id) {
   setView('colmena'); setBuilding(false); setSpeed(0.4); started = true;
   const L = S.level;
   toast(`🎯 Mundo ${L.w}: destruye ${L.enemies.length > 1 ? 'los ' + L.enemies.length + ' enemigos' : 'al enemigo'}. Búscalos con tus ${plu('exploradora')} en el mapa 🗺️.`, 'info');
-  if (L.w === 1) setTimeout(() => toast(`Toca 🔨 Construir para excavar y toca a la reina (punto azul) para elegir qué ${L.e === 'abeja' ? 'abeja' : L.e} nace.`, 'info'), 3500);
+  if (L.w === 1) {
+    setTimeout(() => S.level === L && toast('👉 Nadie trabaja sin tu orden. Toca 💤 Sin tarea y después toca a dónde van.', 'info'), 3500);
+    setTimeout(() => S.level === L && toast(`👑 Toca a la reina para elegir qué ${L.e} nace.`, 'info'), 9000);
+  }
 }
 
 // ======================================================================
@@ -3135,9 +3459,9 @@ const SPECIES = {
   hormiga: {casa: 'Tu hormiguero', hueco: 'El hormiguero bajo tierra donde vive tu colonia.', btn: 'Hormiguero', foe: 'araña', foeEl: 'la araña', foeUn: 'una araña', foes: 'arañas', rivalN: 'hormiguero rival',
     cards: {
       cuidadora: {n: 'Niñera', i: '🍼', d: 'Cuida huevos y larvas y las alimenta. Sin ellas la cría muere de hambre.'},
-      constructora: {n: 'Excavadora', i: '⛏️', d: 'Cava túneles en la tierra marcada y arma las cámaras del hormiguero.'},
-      recolectora: {n: 'Recolectora', i: '🍃', d: 'Sale a buscar semillas, hojas y rocío dulce de los pulgones, y los guarda en el Almacén.'},
-      exploradora: {n: 'Exploradora', i: '🧭', d: 'Abre camino y deja un rastro de olor que siguen las recolectoras.'},
+      constructora: {n: 'Excavadora', i: '⛏️', d: 'Cava túneles y arma cámaras donde tú le digas.'},
+      recolectora: {n: 'Recolectora', i: '🍃', d: 'Trae semillas o rocío dulce del sitio que tú le digas y los guarda en el Almacén.'},
+      exploradora: {n: 'Exploradora', i: '🧭', d: 'Va al punto del mapa que tú toques y deja un rastro de olor hacia la comida que vea.'},
       guerrera: {pl: 'soldados', n: 'Soldado', i: '🛡️', d: 'Cabeza grande y mandíbulas fuertes. Defiende la entrada y ataca. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'grandes soldados', n: 'Gran soldado', i: '⚔️', d: 'Soldado mayor, enorme y resistente. Fuerza 5.'},
       zangano: {pl: 'machos alados', n: 'Macho alado', i: '♂️', d: 'Macho con alas. No trabaja ni pelea: solo sirve para el vuelo nupcial.'},
@@ -3150,9 +3474,9 @@ const SPECIES = {
   termita: {casa: 'Tu termitero', hueco: 'El termitero de barro donde vive tu colonia.', btn: 'Termitero', foe: 'oso hormiguero', foeEl: 'el oso hormiguero', foeUn: 'un oso hormiguero', foes: 'osos hormigueros', rivalN: 'colonia de hormigas cazadoras',
     cards: {
       cuidadora: {n: 'Niñera', i: '🍼', d: 'Alimenta a las ninfas con saliva y madera digerida. Sin ellas la cría muere.'},
-      constructora: {n: 'Constructora', i: '🧱', d: 'Amasa bolitas de barro y saliva para levantar el termitero.'},
-      recolectora: {n: 'Obrera', i: '🪵', d: 'Sale a buscar madera y pasto, y los guarda en el Almacén.'},
-      exploradora: {n: 'Rastreadora', i: '🧭', d: 'Las termitas son casi ciegas: abren túneles y avisan con olor dónde hay comida.'},
+      constructora: {n: 'Constructora', i: '🧱', d: 'Cava y levanta cámaras con barro y saliva donde tú le digas.'},
+      recolectora: {n: 'Obrera', i: '🪵', d: 'Trae madera u hongos del sitio que tú le digas y los guarda en el Almacén.'},
+      exploradora: {n: 'Rastreadora', i: '🧭', d: 'Va al punto del mapa que tú toques y avisa con olor dónde hay comida.'},
       guerrera: {pl: 'soldados nasuto', n: 'Soldado nasuto', i: '💦', d: 'Dispara un pegamento pegajoso por la nariz. Fuerza 3. Las demás obreras pegan 1.'},
       soldado: {pl: 'soldados mandíbula', n: 'Soldado mandíbula', i: '⚔️', d: 'Cabeza naranja gigante con mandíbulas como tijeras. Fuerza 5.'},
       zangano: {pl: 'reyes alados', n: 'Rey alado', i: '🤴', d: 'Termita macho con alas. En el vuelo nupcial busca a una reina alada.'},
@@ -3272,7 +3596,7 @@ function init() {
   S = newState();
   buildGrid(); setupStart();
   for (const b of S.bees) b.role = roleOf(b);
-  resize(); renderTools(); renderCards(); renderProd(); prefText(); showFact(); updateHUD();
+  resize(); renderTools(); renderCards(); renderProd(); showFact(); updateHUD();
   log('Una reina y 17 obreras se mudan al tronco hueco.', 'info');
   requestAnimationFrame(frame);
 }
