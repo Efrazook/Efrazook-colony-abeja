@@ -182,8 +182,8 @@
   .qn{position:absolute;top:2px;left:4px;z-index:2;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e8a62a;color:#2a1608;font:900 12px/18px system-ui;text-align:center;box-shadow:0 1px 3px #0009}
   #prodCard{position:relative}
   #readyRow{font-size:12px;margin-top:7px;color:var(--suave)}
-  #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  @media (min-width: 560px){#cards{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  .cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  @media (min-width: 560px){.cgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
   .bcard{background:linear-gradient(#7a5230,#3b2616);border:2px solid #9a6a36;border-radius:12px;padding:8px 3px 6px;text-align:center;cursor:pointer;transition:transform .1s;box-shadow:0 3px 0 #1d1108}
   .bcard:active{transform:translateY(2px)}
   .bcard .ci{font-size:28px}.bcard .cn{font-size:12px;font-weight:900}.bcard .cc{font-size:11px;color:var(--suave);margin-top:2px}
@@ -271,7 +271,9 @@
     <div><div class="lbl"><span>Abejas en fila</span><label style="cursor:pointer"><input type="checkbox" id="repeat"> 🔁 repetir</label></div><div id="queue"></div><div id="readyRow"></div></div>
   </div>
   <div class="lbl" style="margin-top:12px">Toca una carta para ponerla en la fila. La reina va juntando la comida poco a poco.</div>
-  <div id="cards"></div>
+  <div id="cards" class="cgrid"></div>
+  <div class="lbl" style="margin-top:12px">🪲 Insectos aliados: cuestan más, pero cada uno tiene su ventaja.</div>
+  <div id="cards2" class="cgrid"></div>
   <div id="cardInfo">Cada abeja cumple un oficio toda su vida. Elige con cuidado: si te faltan cuidadoras, la cría muere de hambre.</div>
 </div></div>
 
@@ -294,7 +296,7 @@
 <div class="modal" id="intro">
   <!-- inicio: eliges imperio y tocas COMENZAR; luego eliges el mapa -->
   <div class="scr" id="homeScr">
-    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.17</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
+    <div class="stop"><div class="logo">Colonias<span class="lsub">El Imperio Diminuto</span><small>Prototipo 0.18</small></div><div class="tstar" id="totStars">⭐ 0</div></div>
     <div class="showcase">
       <button class="arr" id="eprev" aria-label="Imperio anterior">‹</button>
       <div class="ecard" id="ecard"></div>
@@ -330,6 +332,7 @@
       <li><b>🌼 Recolectoras</b>: elígelas, elige qué traen y toca un sitio de comida del mapa. Van y vienen hasta que se agota.</li>
       <li><b>🧭 Exploradoras</b>: elígelas y toca el punto de la niebla que quieres descubrir. Al volver enseñan lo que vieron.</li>
       <li><b>👑 Reina</b>: tócala y eliges con cartas qué abeja nacerá. También puedes mudarla: construye otra cámara y la vieja queda libre.</li>
+      <li><b>🪲 Insectos aliados</b>: la reina también cría escarabajos, mantis, libélulas y más. En el mapa hay insectos salvajes que puedes cazar por su botín.</li>
       <li><b>⚔️ Atacar</b>: toca una colmena enemiga en el mapa y manda guerreras y soldados. Primero caen sus guardias 🛡️ y luego el nido ❤️. Si la dejas en paz, se recupera.</li>
       <li><b>Cuidado</b>: las colmenas rivales mandan ladronas a robar miel y los avisperos mandan avispones. Deja guerreras en casa. Guarda miel para el invierno: en invierno no se vuela.</li>
     </ul>
@@ -404,6 +407,30 @@ const CARDS = {
   zangano:     {art: 0, i: '♂️', n: 'Zángano',     cost: {miel: 3, polen: 1},   d: 'Macho con alas. No trabaja ni pelea: solo sirve para el vuelo nupcial.', lock: 'vuelo'},
   princesa:    {art: 0, i: '👸', n: 'Princesa',    cost: {miel: 5, polen: 4},   d: 'Futura reina con alas. En el vuelo nupcial funda tu próxima colonia.', lock: 'vuelo'},
 };
+// insectos aliados: cualquier imperio los puede criar. Trabajan con un oficio base (of) y tienen una ventaja propia
+const ESP = {
+  pelotero:    {of: 'recolectora', carga: 3, vel: 0.85, sz: 44},
+  libelula:    {of: 'exploradora', vel: 2, ve: 75, sz: 48},
+  luciernaga:  {of: 'exploradora', ve: 125, sz: 42},
+  ciempies:    {of: 'guerrera', atk: 1.7, def: 4, vel: 1.8, riesgo: 0.7, sz: 50},
+  bombardero:  {of: 'guerrera', atk: 2.2, def: 6, lejos: 70, riesgo: 0.2, sz: 42},
+  mantis:      {of: 'guerrera', atk: 3.6, def: 8, riesgo: 1, sz: 48},
+  rinoceronte: {of: 'guerrera', atk: 4, def: 10, vel: 0.75, riesgo: 0.15, sz: 54},
+  saltamontes: {of: 'guerrera', atk: 1.4, def: 3, vel: 1.4, salta: 1, riesgo: 0.6, sz: 46},
+  mariquita:   {of: 'guerrera', atk: 0.6, def: 2, cura: 1, riesgo: 0.4, sz: 38},
+};
+Object.assign(CARDS, {
+  pelotero:    {i: '🟤', n: 'Escarabajo pelotero', pl: 'peloteros', cost: {miel: 5, polen: 3}, d: 'Recolecta. Carga el triple en cada viaje, aunque camina más lento.'},
+  libelula:    {i: '🪽', n: 'Libélula', pl: 'libélulas', cost: {miel: 5, polen: 2}, d: 'Explora. Va al doble de velocidad y descubre un poco más.'},
+  luciernaga:  {i: '✨', n: 'Luciérnaga', pl: 'luciérnagas', cost: {miel: 4, polen: 3}, d: 'Explora. Su luz descubre el doble de niebla a su paso.'},
+  ciempies:    {i: '🐛', n: 'Ciempiés', pl: 'ciempiés', cost: {miel: 4, polen: 4}, d: 'Pelea. Es muy rápido y pega más que una guerrera.'},
+  bombardero:  {i: '💥', n: 'Escarabajo bombardero', pl: 'bombarderos', cost: {miel: 5, polen: 5}, d: 'Pelea de lejos con su chorro caliente. Casi nunca lo alcanzan.'},
+  mantis:      {i: '🦗', n: 'Mantis', pl: 'mantis', cost: {miel: 6, polen: 6}, d: 'Pelea. Pega muchísimo, pero es fácil perderla.'},
+  rinoceronte: {i: '🪲', n: 'Escarabajo rinoceronte', pl: 'rinocerontes', cost: {miel: 10, polen: 8}, d: 'Pelea. Es el más fuerte y aguanta casi todo. Camina lento.'},
+  saltamontes: {i: '🌾', n: 'Saltamontes', pl: 'saltamontes', cost: {miel: 4, polen: 3}, d: 'Pelea. Salta sobre las guardias y pega directo al nido enemigo.'},
+  mariquita:   {i: '🐞', n: 'Mariquita', pl: 'mariquitas', cost: {miel: 4, polen: 4}, d: 'Cura: si va en un ataque, el enemigo mata a la mitad de las tuyas.'},
+});
+for (const k in ESP) Object.assign(CARDS[k], {esp: 1, art: 1, dir: 'especial/'});
 const CELL_CASTE = {cria: 'obrera', zangano: 'zangano', real: 'reina', soldado: 'soldado'};
 
 const SEASONS = [
@@ -589,6 +616,7 @@ function setupStart() {
   buildMap();
   // la cámara de la reina empieza fija; después la puedes mudar
   if (center.brood) { const c = S.cells.find(c => c !== center && c.type === 'cria' && !c.brood); if (c) c.brood = center.brood; center.brood = null; }
+  if (S.level) placeWild();
   center.built = true; center.type = 'reina'; S.queenHome = center;
 }
 
@@ -903,10 +931,10 @@ function emerge(c) {
     return;
   }
   const nb = spawnBee(caste, c.x, c.y, 0);
-  if (caste === 'obrera') { nb.spec = spec || 'cuidadora'; S.stats.born++; giveRally(nb); }
-  if (S.stats.born === 1) toast(`🐝 ¡Nació tu primera ${CARDS[spec || 'cuidadora'].n.toLowerCase()}!`, 'good');
+  if (caste === 'obrera') { nb.spec = ESP[spec] ? ESP[spec].of : spec || 'cuidadora'; if (ESP[spec]) { nb.esp = spec; nb.life = rnd(60, 75); } S.stats.born++; giveRally(nb); }
+  if (S.stats.born === 1) toast(`🐝 ¡Primer nacimiento: ${CARDS[spec || 'cuidadora'].n.toLowerCase()}!`, 'good');
   if (caste === 'soldado') log('Nació una soldado. Irá directo a la entrada.', 'good');
-  else if (caste === 'obrera') log(`Nació una ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
+  else if (caste === 'obrera') log(`Nació: ${CARDS[spec || 'cuidadora'].n.toLowerCase()}.`, 'info');
   if (caste === 'zangano') { if (S.final) { nb.life = 999; toast(`♂️ ¡Nació un ${CARDS.zangano.n.toLowerCase()}!`, 'good'); } else if (Math.random() < 0.3) log('Nació un zángano.', 'info'); }
 }
 
@@ -968,7 +996,7 @@ function spawnHornet() {
   log(`${SP().foe[0].toUpperCase() + SP().foe.slice(1)} #${S.hornetCount} a la vista (fuerza ${hp}).`, 'bad');
 }
 // todas las obreras dentro pegan 1; guerreras 3 y soldados 5
-function defensePower(C) { return C.guerrera * 3 + C.soldado * 5 + Math.max(0, C.inside - C.guerrera - C.soldado) * 1; }
+function defensePower(C) { const extra = S.bees.reduce((a, b) => a + (b.esp && b.spec === 'guerrera' && !b.raid ? ESP[b.esp].def - 3 : 0), 0); return extra + C.guerrera * 3 + C.soldado * 5 + Math.max(0, C.inside - C.guerrera - C.soldado) * 1; }
 function hornetStep(h, dt, C) {
   if (h.state !== 'pelea') return;
   const dp = defensePower(C);
@@ -1168,6 +1196,7 @@ function endOrder(b, why, site) {
   b.order = null; b.post = null; b.retarget = 0;
   noteIdle(grp(b), why, site);
 }
+const oneName = (g, k) => CARDS[k || g].n.toLowerCase();
 function noteIdle(g, why, site) {
   const k = why + '|' + g + '|' + (site || '');
   S.idleNotes[k] = (S.idleNotes[k] || 0) + 1; S.idleAt = S.day + 0.25;
@@ -1206,6 +1235,7 @@ function tripReady(b) {
 function giveRally(b) {
   const r = S.rally[b.spec];
   if (r && !(r.f && r.f.gone)) { b.order = {...r}; return; }
+  if (b.esp) return toast(`🐣 Nació: ${oneName(b.spec, b.esp)}. ${b.spec === 'guerrera' ? 'Está con tus defensoras.' : `Está con tus ${plu(b.spec)} y espera tu orden.`}`, 'good');
   if (WORKERS.includes(b.spec)) noteIdle(b.spec, 'nace');
 }
 
@@ -1320,7 +1350,8 @@ function renderOrders() {
   const g = grp(bs[0]), all = ofGroup(g).length, btn = (a, t, o = '') => `<button data-a="${a}" class="${o}">${t}</button>`;
   const acts = {}; for (const b of bs) { const d = doing(b); acts[d] = (acts[d] || 0) + 1; }
   const what = Object.entries(acts).map(([k, v]) => bs.length > 1 && Object.keys(acts).length > 1 ? `${v} ${k}` : k).join(' · ');
-  const inMap = S.view === 'mapa';
+  const inMap = S.view === 'mapa', al = {}; for (const b of bs) if (b.esp) al[b.esp] = (al[b.esp] || 0) + 1;
+  const allies = Object.entries(al).map(([k, v]) => ` · ${v} ${v > 1 ? CARDS[k].pl : oneName(k)}`).join('');
   let hint, h = '';
   if (g === 'constructora') {
     hint = inMap ? 'Trabajan dentro del nido' : `Toca ${soil()} donde quieras que caven`;
@@ -1335,7 +1366,7 @@ function renderOrders() {
   if (!inMap && g !== 'constructora') h = btn('mapa', '🗺️ Ir al mapa', 'go') + h;
   if (inMap && g === 'constructora') h = btn('nido', '🏠 Ir al nido', 'go') + h;
   if (bs.some(b => b.order || b.raid)) h += btn('stop', g === 'constructora' ? '✋ Parar' : '🏠 Que vuelvan');
-  const html = `<div class="ot"><div class="oa">${CARDS[g].art ? cardArt(g) : CARDS[g].i}</div><div class="on1"><b>${bs.length}/${all} ${nameN(g, all)}</b><small>${what}</small></div>${btn('less', '−', 'pm')}${btn('more', '+', 'pm')}${btn('x', '✕', 'pm')}</div><div class="oh">👉 ${hint}</div><div class="ob">${h}</div>`;
+  const html = `<div class="ot"><div class="oa">${CARDS[g].art ? cardArt(g) : CARDS[g].i}</div><div class="on1"><b>${bs.length}/${all} ${nameN(g, all)}</b><small>${what}${allies}</small></div>${btn('less', '−', 'pm')}${btn('more', '+', 'pm')}${btn('x', '✕', 'pm')}</div><div class="oh">👉 ${hint}</div><div class="ob">${h}</div>`;
   if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
 }
 function orderButton(a) {
@@ -1485,6 +1516,7 @@ function navMove(o, tx, ty, spd, dt, force = false) {
   return false;
 }
 function moveTo(o, tx, ty, spd, dt) {
+  if (o.esp) spd *= ESP[o.esp].vel || 1;
   if (o.state && o.state !== 'in' && S.sq) spd *= o.state === 'tunel' || o.state === 'entra' ? 0.35 : 0.7; // afuera y en el pozo también caminan, no vuelan
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   const stepLen = spd * dt * CFG.secPerDay;
@@ -1539,12 +1571,12 @@ function animate(dt) {
       if (!e || e.dead) { b.raid = null; b.state = 'vuelve'; continue; }
       if (b.state === 'ataca') { if (moveTo(b, b.fx, b.fy, 200, dt)) { b.state = 'pelea'; b.retarget = 0; } }
       else {
-        if ((b.retarget -= dt) <= 0) { b.retarget = rnd(0.05, 0.15); const a = rnd(0, 6.283), r = rnd(14, 40); b.fx = e.x + Math.cos(a) * r; b.fy = e.y + Math.sin(a) * r * 0.75; }
+        if ((b.retarget -= dt) <= 0) { b.retarget = rnd(0.05, 0.15); const a = rnd(0, 6.283), r = b.esp && ESP[b.esp].lejos ? ESP[b.esp].lejos + rnd(-6, 6) : rnd(14, 40); b.fx = e.x + Math.cos(a) * r; b.fy = e.y + Math.sin(a) * r * 0.75; }
         moveTo(b, b.fx, b.fy, 160, dt);
       }
     } else if (b.state === 'explora') {
       const wob = Math.sin(b.wing * 0.01) * 30;
-      reveal(b.x, b.y, 62);
+      reveal(b.x, b.y, b.esp && ESP[b.esp].ve || 62);
       if (moveTo(b, b.fx + wob, b.fy, 140, dt)) { b.state = 'vuelve'; b.order = null; }
     } else if (b.state === 'vuela') {
       const wob = Math.sin(b.wing * 0.05) * 0.6;
@@ -1554,7 +1586,7 @@ function animate(dt) {
       if ((b.wait -= dt) <= 0) {
         const f = b.flower;
         if (f.gone) { b.carry = null; b.state = 'vuelve'; continue; }
-        const kk = S.sq ? 1.4 : 1; // caminan más lento, pero cargan más por viaje
+        const kk = (S.sq ? 1.4 : 1) * (b.esp && ESP[b.esp].carga || 1); // caminan más lento, pero cargan más por viaje
         if (b.want === 'polen') { const g = Math.min(f.pol, 1.5 * kk); f.pol -= g; b.carry = {t: 'polen', a: g}; }
         else { const g = Math.min(f.nec, 5 * kk); f.nec -= g; b.carry = {t: 'nectar', a: g}; }
         b.state = 'vuelve';
@@ -2218,8 +2250,7 @@ const SPR_LIST = {abeja: ['avispon', 'cuidadora', 'constructora', 'recolectora',
   termita: ['atacante', 'rival', 'cuidadora', 'constructora', 'recolectora', 'guerrera', 'soldado', 'reina', 'rey']};
 // las hojas se cargan solo cuando se juega ese imperio
 function loadSprites(e) {
-  for (const n of SPR_LIST[e]) {
-    const k = e === 'abeja' ? n : `${e}/${n}`;
+  for (const k of [...SPR_LIST[e].map(n => e === 'abeja' ? n : `${e}/${n}`), ...[...Object.keys(ESP), 'escorpion', 'oruga', 'bichobola'].map(n => 'especial/' + n)]) {
     if (SPR[k]) continue;
     const im = new Image(); SPR[k] = {im, ok: false}; im.onload = () => { SPR[k].ok = true; SPR[k].f = im.naturalWidth / 6; }; im.src = `img/sprites/${k}.webp`;
   }
@@ -2245,6 +2276,7 @@ function drawWings(b, flap) {
   ctx.restore();
 }
 function beeSkin(b) {
+  if (b.esp) return 'especial/' + b.esp;
   if (b.caste === 'soldado' || b.spec === 'soldado') return 'soldado';
   if (isBug() && b.caste === 'princesa') return 'reina';
   if (isBug() && b.caste === 'zangano') return 'recolectora';
@@ -2254,6 +2286,7 @@ function beeSkin(b) {
 }
 // nombre de la hoja según el imperio (algunas castas comparten hoja)
 function skinKey(skin) {
+  if (skin.startsWith('especial/')) return skin;
   const e = S && S.level ? S.level.e : 'abeja';
   if (e === 'abeja') return skin;
   if (e === 'hormiga' && skin === 'guerrera') skin = 'soldado';
@@ -2313,7 +2346,8 @@ function drawBee(x, y, ang, kind, flying, carry, scale = 1, seed = 0, moving = f
   const bug = S && S.level && S.level.e !== 'abeja';
   if (skin) {
     const sz = bug ? (skin === 'reina' ? (S.level.e === 'termita' ? 52 : 44) : skin === 'soldado' ? 42 : skin === 'guerrera' ? 38 : 34) : (skin === 'reina' ? 40 : skin === 'soldado' ? 38 : 34);
-    if (drawSprite(skinKey(skin), x, y, ang, row, sz * scale, seed)) return;
+    const es = skin.startsWith('especial/') && ESP[skin.slice(9)];
+    if (drawSprite(skinKey(skin), x, y, ang, row, (es ? es.sz : sz) * scale, seed)) return;
   }
   if (bug) return drawBug(x, y, ang, kind, carry, scale * 1.05, seed, moving || flying, skin);
   if (!BEE_DIM[kind]) kind = 'obrera';
@@ -2550,8 +2584,9 @@ function drawMap(now) {
   for (const e of S.enemies || []) drawEnemy(e, now);
   // tu nido visto desde arriba
   ctx.fillStyle = '#00000040'; ctx.beginPath(); ctx.ellipse(HIVE.x + 8, HIVE.y + 12, 46, 26, 0, 0, 7); ctx.fill();
-  const hole = resImg('agujero');
-  if (S.level && S.level.e === 'hormiga' && hole.complete && hole.naturalWidth) ctx.drawImage(hole, HIVE.x - 44, HIVE.y - 40, 88, 80);
+  const hole = resImg('agujero'), nest = S.level && img(`img/pvp/${S.level.e}-nido.webp`);
+  if (nest && nest.complete && nest.naturalWidth) { const w = 104, h = w * nest.naturalHeight / nest.naturalWidth; ctx.drawImage(nest, HIVE.x - w / 2, HIVE.y + 34 - h, w, h); }
+  else if (S.level && S.level.e === 'hormiga' && hole.complete && hole.naturalWidth) ctx.drawImage(hole, HIVE.x - 44, HIVE.y - 40, 88, 80);
   else if (S.level && S.level.e === 'hormiga') {
     const mg = ctx.createRadialGradient(HIVE.x - 8, HIVE.y - 8, 4, HIVE.x, HIVE.y, 40); mg.addColorStop(0, '#b08a5a'); mg.addColorStop(1, '#6a4a2a');
     ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(HIVE.x, HIVE.y, 38, 0, 7); ctx.fill();
@@ -2567,7 +2602,7 @@ function drawMap(now) {
   ctx.fillStyle = '#120804'; ctx.beginPath(); ctx.ellipse(HIVE.x, HIVE.y + 20, 6, 4, 0, 0, 7); ctx.fill();
   }
   ctx.font = 'bold 13px Trebuchet MS'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff4dc'; ctx.strokeStyle = '#3a2414'; ctx.lineWidth = 3;
-  ctx.strokeText(SP().casa, HIVE.x, HIVE.y - 42); ctx.fillText(SP().casa, HIVE.x, HIVE.y - 42);
+  ctx.strokeText(SP().casa, HIVE.x, HIVE.y + 50); ctx.fillText(SP().casa, HIVE.x, HIVE.y + 50);
   // abejas afuera
   for (const b of S.bees) if (b.state === 'vuela' || b.state === 'liba' || b.state === 'vuelve' || b.state === 'explora' || b.state === 'ataca' || b.state === 'pelea') {
     if (b.scout) { ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 10 + Math.sin(now * 6) * 2, 0, 7); ctx.stroke(); }
@@ -2589,7 +2624,7 @@ function drawMapHud() {
   ctx.translate(-6, sh - 52 - (H - 58));
   ctx.fillStyle = '#fff4dc'; ctx.font = '13px Trebuchet MS'; ctx.textAlign = 'left';
   const known = S.flowers.filter(f => f.known).length, out = S.bees.filter(b => b.state === 'vuela' || b.state === 'liba' || b.state === 'vuelve' || b.state === 'explora').length;
-  const en = S.enemies || [], seenE = en.filter(e => isSeen(e.x, e.y)).length;
+  const en = (S.enemies || []).filter(e => !e.wild), seenE = en.filter(e => isSeen(e.x, e.y)).length;
   ctx.fillText(`⚔️ ${en.filter(e => e.dead).length}/${en.length} destruidas · 👁️ ${seenE} vistas · 🌼 ${known} sitios`, 26, H - 38);
   ctx.fillStyle = '#d9c3a0'; ctx.font = '11.5px Trebuchet MS'; ctx.fillText(T(seenE ? 'Toca una colmena enemiga para atacarla' : 'Manda exploradoras 🧭 a la niebla para encontrarlos'), 26, H - 22);
   ctx.restore();
@@ -2774,7 +2809,7 @@ function updateHUD() {
     const st = finalSteps().find(x => x.c < x.g);
     $('goal').textContent = S.final.launched ? '🪽 ¡Vuelo nupcial en marcha!' : st ? `🪽 Misión final: ${st.t} (${Math.min(st.c, st.g)}/${st.g})` : '🪽 ¡Todo listo! Toca aquí para lanzar el vuelo';
     $('goal').classList.toggle('ready', !!finalReady());
-  } else if (S.level) { const en = S.enemies || []; $('goal').textContent = `🎯 Mundo ${S.level.w} · Destruye enemigos (${en.filter(e => e.dead).length}/${en.length})`; $('goal').classList.remove('ready'); }
+  } else if (S.level) { const en = (S.enemies || []).filter(e => !e.wild); $('goal').textContent = `🎯 Mundo ${S.level.w} · Destruye enemigos (${en.filter(e => e.dead).length}/${en.length})`; $('goal').classList.remove('ready'); }
   if ($('raidModal').style.display === 'flex') renderRaid();
   // reina
   const qEmpty = !S.queue.length && !S.ready.length;
@@ -3067,11 +3102,11 @@ function renderProd() {
 // Ilustraciones de las cartas (img/cartas/*.webp). Si una imagen falta, se ve el emoji.
 const cardArt = id => `<img class="art" src="img/cartas/${CARDS[id].dir || ''}${CARDS[id].img || id}.webp" alt="${CARDS[id].n}" onerror="this.outerHTML='<div class=&quot;ci&quot;>${CARDS[id].i}</div>'">`;
 function renderCards() {
-  $('cards').innerHTML = Object.entries(CARDS).map(([id, C]) => {
+  for (const [box, esp] of [['cards', 0], ['cards2', 1]]) $(box).innerHTML = Object.entries(CARDS).filter(([, C]) => !!C.esp === !!esp).map(([id, C]) => {
     const locked = C.lock && !S.unlocked[C.lock];
     return `<div class="bcard${locked ? ' locked' : ''}" data-id="${id}">${C.art ? cardArt(id) + (locked ? '<div class="lk">🔒</div>' : '') : `<div class="ci">${locked ? '🔒' : C.i}</div>`}<div class="cn">${C.n}</div><div class="cc">${costText(C.cost)}</div></div>`;
   }).join('');
-  $('cards').querySelectorAll('.bcard').forEach(el => el.onclick = () => {
+  $('prodModal').querySelectorAll('.bcard').forEach(el => el.onclick = () => {
     const C = CARDS[el.dataset.id];
     $('cardInfo').innerHTML = `<b>${C.i} ${C.n}</b> · ${costText(C.cost)}<br>${C.d}`;
     queueCard(el.dataset.id);
@@ -3129,6 +3164,21 @@ const ENEMY_INFO = {
   rival: {i: '🐝', n: 'Colmena rival', kill: 2.2, loot: {miel: 30, polen: 12, cera: 8}, d: 'Abejas de otra colonia. Mandan ladronas a robarte miel si tu entrada está mal defendida.'},
   avispero: {i: '🐝', n: 'Avispero', kill: 4.2, loot: {polen: 20, cera: 14, miel: 10}, d: 'Nido de papel de avispas. Manda avispones a tu colmena mientras siga en pie.'},
 };
+// salvajes del mapa: no hace falta vencerlos para ganar, pero dan buen botín
+Object.assign(ENEMY_INFO, {
+  oruga: {i: '🐛', n: 'Oruga', kill: 0.3, loot: {polen: 14, miel: 8}, d: 'Salvaje y tranquila. Casi no se defiende y da mucha comida.'},
+  bichobola: {i: '⚪', n: 'Bicho bola', kill: 0.7, loot: {cera: 14}, d: 'Salvaje. Se cierra como una roca: cuesta romper su coraza, pero deja material para construir.'},
+  escorpion: {i: '🦂', n: 'Escorpión', kill: 5, loot: {miel: 35, polen: 30, cera: 14}, d: 'El jefe salvaje del mapa. Muy peligroso, con un botín enorme. No te ataca si no lo molestas.'},
+});
+const WILD = {oruga: {def: 1, hp: 14, d: [150, 330], sz: 56}, bichobola: {def: 26, hp: 12, d: [180, 420], sz: 56}, escorpion: {def: 34, hp: 75, d: [330, 560], sz: 92}};
+function placeWild() {
+  const taken = [{x: HIVE.x, y: HIVE.y, r: 110}, {x: S.pond.x, y: S.pond.y, r: 100}, ...S.flowers.map(f => ({x: f.x, y: f.y, r: 75})), ...S.enemies.map(e => ({x: e.x, y: e.y, r: 110}))];
+  for (const t of ['oruga', 'oruga', 'bichobola', ...(S.level.w >= 3 ? ['escorpion'] : [])]) {
+    const w = WILD[t], p = freeSpot(w.d[0], w.d[1], taken, 80) || freeSpot(150, 600, taken, 70); if (!p) continue;
+    S.enemies.push({t, wild: true, x: p.x, y: p.y, hp: w.hp, maxHp: w.hp, def: w.def, maxDef: w.def, big: false, dead: false, killAcc: 0, nextHit: 1e9, seed: Math.random() * 6, fight: false});
+    taken.push({x: p.x, y: p.y, r: 90});
+  }
+}
 ENEMY_INFO.avispero.i = '🪹'; ENEMY_INFO.rival.i = '🏴';
 CFG.raid = {dmg: 3, soldado: 2.6};
 const PROG_KEY = 'colonyAbeja.progreso.v2';
@@ -3156,13 +3206,14 @@ function enemyStep(dt, C) {
     const att = S.bees.filter(b => b.raid === e && b.state === 'pelea');
     e.fight = att.length > 0;
     if (att.length) {
-      const pow = att.reduce((a, b) => a + (b.caste === 'soldado' ? CFG.raid.soldado : 1), 0) * CFG.raid.dmg * dt;
+      const pow = att.reduce((a, b) => a + (b.esp ? (ESP[b.esp].salta ? 0 : ESP[b.esp].atk) : b.caste === 'soldado' ? CFG.raid.soldado : 1), 0) * CFG.raid.dmg * dt;
+      e.hp -= att.reduce((a, b) => a + (b.esp && ESP[b.esp].salta ? ESP[b.esp].atk : 0), 0) * CFG.raid.dmg * dt; // saltan las guardias
       if (e.def > 0) e.def = Math.max(0, e.def - pow); else e.hp -= pow;
       // las defensoras enemigas matan atacantes (más mientras tengan guardias)
-      e.killAcc += dt * (ENEMY_INFO[e.t].kill * (0.25 + 0.75 * e.def / e.maxDef) * (e.big ? 1.4 : 1));
+      e.killAcc += dt * (ENEMY_INFO[e.t].kill * (0.25 + 0.75 * e.def / e.maxDef) * (e.big ? 1.4 : 1)) * (att.some(b => b.esp && ESP[b.esp].cura) ? 0.5 : 1);
       while (e.killAcc >= 1 && att.length) {
         e.killAcc -= 1;
-        const pool = att.filter(b => b.caste !== 'soldado' || Math.random() < 0.4);
+        const pool = att.filter(b => b.esp ? Math.random() < ESP[b.esp].riesgo : b.caste !== 'soldado' || Math.random() < 0.4);
         const v = pool.length ? pick(pool) : pick(att);
         att.splice(att.indexOf(v), 1); S.bees.splice(S.bees.indexOf(v), 1); S.stats.raidLost = (S.stats.raidLost || 0) + 1; S.deaths.asalto++;
       }
@@ -3173,6 +3224,7 @@ function enemyStep(dt, C) {
       e.def = Math.min(e.maxDef, e.def + e.maxDef * 0.2 * dt);
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.02 * dt);
     }
+    if (e.wild) continue; // los salvajes no van a tu nido
     // el enemigo también te ataca
     if (S.day >= e.nextHit) {
       e.nextHit = S.day + (e.t === 'avispero' ? rnd(7, 11) : rnd(8, 12));
@@ -3189,7 +3241,7 @@ function enemyStep(dt, C) {
       }
     }
   }
-  if (!S.won && !S.final && S.enemies.length && S.enemies.every(e => e.dead)) startFinal();
+  if (!S.won && !S.final && S.enemies.length && S.enemies.every(e => e.dead || e.wild)) startFinal();
 }
 function destroyEnemy(e) {
   e.dead = true; e.hp = 0; e.def = 0;
@@ -3197,9 +3249,9 @@ function destroyEnemy(e) {
   const got = [];
   for (const [r, v] of Object.entries(L)) { const add = v * k; S.res[r] = Math.min((cap[r] || 999), S.res[r] + add); got.push(`${add} ${RI(r)}`); }
   for (const b of raiders(e)) { b.raid = null; b.state = 'vuelve'; b.carry = Math.random() < 0.5 ? {t: 'polen', a: 0} : null; }
-  const left = S.enemies.filter(x => !x.dead).length;
-  toast(`💥 ¡Destruiste: ${enemyName(e)}! Botín: ${got.join(' ')}.` + (left ? ` Quedan ${left}.` : ''), 'good');
-  log(`${enemyName(e)} destruida. Botín: ${got.join(' ')}.`, 'good');
+  const left = S.enemies.filter(x => !x.dead && !x.wild).length;
+  toast((e.wild ? `🍖 ¡Vencieron: ${enemyName(e)}!` : `💥 ¡Destruiste: ${enemyName(e)}!`) + ` Botín: ${got.join(' ')}.` + (left && !e.wild ? ` Quedan ${left}.` : ''), 'good');
+  log(`${enemyName(e)}: ${e.wild ? 'vencido' : 'destruida'}. Botín: ${got.join(' ')}.`, 'good');
 }
 function sendRaid(e, frac, only) {
   if (S.season === 3) { toast('❄️ En invierno hace demasiado frío para volar.', 'bad'); return; }
@@ -3225,12 +3277,12 @@ function renderRaid() {
   const att = raiders(e), home = S.bees.filter(b => (b.role === 'guerrera' || b.role === 'soldado') && b.state === 'in' && !b.raid);
   const hg = home.filter(b => b.caste !== 'soldado').length, hs = home.length - hg;
   const bar = (v, m, c) => `<div class="mp" style="height:9px"><i style="width:${clamp(v / m, 0, 1) * 100}%;background:${c}"></i></div>`;
-  $('raidTitle').textContent = `${I.i} ${enemyName(e)}` + (e.dead ? ' (destruida)' : '');
+  $('raidTitle').textContent = `${I.i} ${enemyName(e)}` + (e.dead ? (e.wild ? ' (vencido)' : ' (destruida)') : '');
   const key = [e.dead, Math.ceil(e.hp), Math.ceil(e.def), att.length, home.length, S.season === 3].join();
   if ($('raidBody').dataset.k === key) return; $('raidBody').dataset.k = key;
-  $('raidBody').innerHTML = `${I.img ? `<img src="img/enemigos/${I.img}.webp" alt="" style="float:right;width:84px;height:84px;border-radius:12px;margin:0 0 6px 8px;border:2px solid #c8324a">` : ''}<p style="margin:0 0 8px;font-size:13px;color:var(--suave)">${I.d}</p>
+  $('raidBody').innerHTML = `${I.img || e.wild ? `<img src="${e.wild ? `img/cartas/especial/${e.t}` : `img/enemigos/${I.img}`}.webp" alt="" style="float:right;width:84px;height:84px;border-radius:12px;margin:0 0 6px 8px;border:2px solid #c8324a">` : ''}<p style="margin:0 0 8px;font-size:13px;color:var(--suave)">${I.d}</p>
     <div class="row"><span>🛡️ Guardias</span><b style="color:var(--texto)">${Math.ceil(e.def)}/${e.maxDef}</b></div>${bar(e.def, e.maxDef, '#5aa8ff')}
-    <div class="row" style="margin-top:6px"><span>❤️ Nido</span><b style="color:var(--texto)">${Math.ceil(e.hp)}/${e.maxHp}</b></div>${bar(e.hp, e.maxHp, '#ff6a5a')}
+    <div class="row" style="margin-top:6px"><span>❤️ ${e.wild ? 'Vida' : 'Nido'}</span><b style="color:var(--texto)">${Math.ceil(e.hp)}/${e.maxHp}</b></div>${bar(e.hp, e.maxHp, '#ff6a5a')}
     <p style="font-size:13px;margin:10px 0 6px">${att.length ? `⚔️ <b>${att.length}</b> de tus abejas están atacando.` : 'Nadie la está atacando. Si la dejas, recupera sus guardias.'}<br>🏠 En casa: <b>${hg}</b> ${plu('guerrera')} · <b>${hs}</b> ${plu('soldado')}</p>
     ${S.season === 3 ? '<p style="color:#8ac8ff;font-size:13px">❄️ En invierno no se puede volar.</p>' : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3245,6 +3297,16 @@ function renderRaid() {
 }
 function drawEnemy(e, now) {
   if (!isSeen(e.x, e.y)) return;
+  if (e.wild) {
+    if (e.dead) return;
+    const z = WILD[e.t].sz, by = e.y - z / 2 - 8, k = e.fight ? 0 : Math.sin(now * 0.4 + e.seed);
+    drawSprite('especial/' + e.t, e.x + k * 8, e.y, k * 0.5 - Math.PI / 2, e.fight ? ROW.atacar : Math.abs(k) < 0.8 ? ROW.caminar : ROW.quieta, z, e.seed);
+    ctx.fillStyle = '#000a'; ctx.fillRect(e.x - 24, by - 2, 48, 11);
+    ctx.fillStyle = '#5aa8ff'; ctx.fillRect(e.x - 22, by, 44 * e.def / e.maxDef, 3); ctx.fillStyle = '#ff6a5a'; ctx.fillRect(e.x - 22, by + 4, 44 * Math.max(0, e.hp) / e.maxHp, 3);
+    ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#2a1008'; ctx.fillStyle = '#ffe9b8';
+    ctx.strokeText(enemyName(e), e.x, e.y + z / 2 + 10); ctx.fillText(enemyName(e), e.x, e.y + z / 2 + 10);
+    return;
+  }
   if (ENEMY_INFO[e.t].img) {
     const r = e.big ? 44 : 34;
     ctx.save(); if (e.dead) ctx.globalAlpha = 0.45;
@@ -3489,13 +3551,13 @@ const SPECIES = {
 };
 const SP = () => SPECIES[S && S.level ? S.level.e : 'abeja'];
 const BASE = {cards: {}, enemies: {}, roles: {}, wood: WOOD.slice()};
-for (const k in CARDS) BASE.cards[k] = {n: CARDS[k].n, i: CARDS[k].i, d: CARDS[k].d, pl: CARDS[k].n.toLowerCase() + 's', img: null};
+for (const k in CARDS) BASE.cards[k] = {n: CARDS[k].n, i: CARDS[k].i, d: CARDS[k].d, pl: CARDS[k].pl || CARDS[k].n.toLowerCase() + 's', img: null};
 const plu = k => CARDS[k].pl || CARDS[k].n.toLowerCase() + 's';
 for (const k in ENEMY_INFO) BASE.enemies[k] = {n: ENEMY_INFO[k].n, d: ENEMY_INFO[k].d, i: ENEMY_INFO[k].i};
 for (const k in ROLE_INFO) BASE.roles[k] = {n: ROLE_INFO[k].n, i: ROLE_INFO[k].i};
 function applySpecies(e) {
   const sp = SPECIES[e];
-  for (const k in CARDS) { Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); if (sp.cards[k] && !sp.cards[k].pl) CARDS[k].pl = CARDS[k].n.toLowerCase() + 's'; CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora') && !((k === 'zangano' || k === 'princesa') && !CARDS[k].img); }
+  for (const k in CARDS) { if (CARDS[k].esp) continue; Object.assign(CARDS[k], BASE.cards[k], sp.cards[k] || {}); if (sp.cards[k] && !sp.cards[k].pl) CARDS[k].pl = CARDS[k].n.toLowerCase() + 's'; CARDS[k].dir = e === 'abeja' ? '' : e + '/'; CARDS[k].art = !(e === 'termita' && k === 'exploradora') && !((k === 'zangano' || k === 'princesa') && !CARDS[k].img); }
   for (const k in ENEMY_INFO) { Object.assign(ENEMY_INFO[k], BASE.enemies[k], sp.enemies[k] || {}); if (e === 'abeja') delete ENEMY_INFO[k].img; }
   for (const k in ROLE_INFO) {
     Object.assign(ROLE_INFO[k], BASE.roles[k]);
